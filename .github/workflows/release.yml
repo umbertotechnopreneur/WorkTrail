@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-packages
   cancel-in-progress: false
 
 permissions:
@@ -165,3 +165,21 @@ jobs:
           "@ | Set-Content -LiteralPath release-notes.md -Encoding utf8NoBOM
           gh release create $env:RELEASE_TAG @assets --verify-tag --draft --title "WorkTrail $env:RELEASE_VERSION - portable ZIPs" --notes-file release-notes.md
           if ($LASTEXITCODE -ne 0) { throw 'Draft release creation failed.' }
+
+  retain-artifacts:
+    name: Retain latest release artifacts
+    if: always() && needs.package.result == 'success' && (needs.draft.result == 'success' || needs.draft.result == 'skipped')
+    needs: [package, draft]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Remove older completed runs' artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_FILE: release.yml
+        run: bash .github/scripts/retain-workflow-artifacts.sh
