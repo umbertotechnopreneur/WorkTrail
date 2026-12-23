@@ -172,12 +172,12 @@ public sealed class WorldClockServiceTests
     {
         var cuba = TimeZoneInfo.FindSystemTimeZoneById("Cuba Standard Time");
 
-        var spring = LocalAstronomy.GetUtcDayBounds(new DateOnly(2026, 3, 8), cuba);
-        var autumn = LocalAstronomy.GetUtcDayBounds(new DateOnly(2026, 11, 1), cuba);
+        var spring = LocalAstronomy.GetUtcDayBounds(new DateOnly(2025, 3, 9), cuba);
+        var autumn = LocalAstronomy.GetUtcDayBounds(new DateOnly(2025, 11, 2), cuba);
 
-        Assert.Equal(new DateTimeOffset(2026, 3, 8, 5, 0, 0, TimeSpan.Zero), spring.StartUtc);
+        Assert.Equal(new DateTimeOffset(2025, 3, 9, 5, 0, 0, TimeSpan.Zero), spring.StartUtc);
         Assert.Equal(TimeSpan.FromHours(23), spring.EndUtc - spring.StartUtc);
-        Assert.Equal(new DateTimeOffset(2026, 11, 1, 4, 0, 0, TimeSpan.Zero), autumn.StartUtc);
+        Assert.Equal(new DateTimeOffset(2025, 11, 2, 4, 0, 0, TimeSpan.Zero), autumn.StartUtc);
         Assert.Equal(TimeSpan.FromHours(25), autumn.EndUtc - autumn.StartUtc);
     }
 
