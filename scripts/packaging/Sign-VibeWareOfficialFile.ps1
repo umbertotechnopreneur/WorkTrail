@@ -4,7 +4,8 @@
 Signs application-owned executables, DLLs and MSI packages with the configured official certificate.
 .DESCRIPTION
 Adapts the release signer to packaging helpers that invoke a signer with a Path
-parameter. Set VIBEWARE_RELEASE_CERTIFICATE_THUMBPRINT for the current process.
+parameter. Connect SimplySign; set VIBEWARE_RELEASE_CERTIFICATE_THUMBPRINT
+for the current process only if more than one matching certificate exists.
 #>
 [CmdletBinding()]
 param(
@@ -12,10 +13,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$thumbprint = [Environment]::GetEnvironmentVariable('VIBEWARE_RELEASE_CERTIFICATE_THUMBPRINT', 'Process')
-if ($thumbprint -notmatch '\A[0-9a-fA-F]{40}\z') {
-    throw 'Set VIBEWARE_RELEASE_CERTIFICATE_THUMBPRINT to the official release certificate thumbprint.'
-}
-
+$certificate = & (Join-Path $PSScriptRoot 'Get-VibeWareOfficialCertificate.ps1')
+try { $thumbprint = $certificate.Thumbprint } finally { $certificate.Dispose() }
 $signer = Join-Path $PSScriptRoot '../release/Sign-WindowsReleaseFiles.ps1'
 & $signer -Path $Path -ExpectedThumbprint $thumbprint

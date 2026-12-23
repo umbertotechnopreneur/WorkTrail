@@ -6,7 +6,7 @@ Both formats are framework-dependent. Users need the compatible Microsoft .NET 1
 
 ## Local packages
 
-After dependencies have been restored with the owner's permission, `scripts/HoldMyTimezone.ps1 -Action PublishUnpackaged` publishes without restoring packages automatically. Local output uses the shared VibeWare development certificate. An explicitly authorized official release uses `-SigningChannel Release` and the configured official signing certificate.
+After dependencies have been restored with the owner's permission, `scripts/HoldMyTimezone.ps1 -Action PublishUnpackaged` publishes without restoring packages automatically. Local and authorized release output uses the owner's personal Certum code-signing certificate with a timestamp. Connect SimplySign in the current Windows account; if more than one matching certificate exists, select its public thumbprint with the process variable `VIBEWARE_RELEASE_CERTIFICATE_THUMBPRINT`. Store signing remains separate and requires an exactly matching package publisher.
 
 `scripts/New-PortableReleaseArchive.ps1` creates a ZIP and checksum from a framework-dependent publish. Pass `-Preview` for a version below 1.0.0.
 

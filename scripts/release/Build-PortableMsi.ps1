@@ -19,8 +19,7 @@ param(
     [string]$SignerPath,
     [string[]]$Extensions = @(),
     [switch]$SuppressValidation,
-    [hashtable]$SetupOptions,
-    [switch]$DevelopmentSigning
+    [hashtable]$SetupOptions
 )
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
@@ -55,7 +54,7 @@ try {
             $WindowsAppRuntimeMetadataPath = Join-Path $profileRoot ".nuget/packages/microsoft.windowsappsdk.runtime/$WindowsAppRuntimeVersion/WindowsAppSDK-VersionInfo.json"
         }
         & "$repo/scripts/packaging/Add-VibeWareWinAppDetection.ps1" -Source $sourceFile -ActionDll $PrerequisiteActionDll `
-            -MetadataPath $WindowsAppRuntimeMetadataPath -Architecture $arch -ExpectedThumbprint $ExpectedThumbprint -DevelopmentSigning:$DevelopmentSigning
+            -MetadataPath $WindowsAppRuntimeMetadataPath -Architecture $arch -ExpectedThumbprint $ExpectedThumbprint
     }
     & "$repo/scripts/packaging/Build-WindowsMsi.ps1" -Architecture $arch -WixPath $WixPath -Source $sourceFile -Output $target -IntermediateDirectory $work.FullName -SetupOptions $SetupOptions -SignerPath $SignerPath -Extensions $Extensions -SuppressValidation:$SuppressValidation
 } finally {

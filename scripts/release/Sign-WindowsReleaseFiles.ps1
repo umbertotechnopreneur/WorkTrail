@@ -48,6 +48,10 @@ function Confirm-ReleaseSignature {
     if ($Signature.SignerCertificate.Thumbprint -ne $ExpectedThumbprint) {
         throw "Signer for '$FilePath' does not match the required certificate $ExpectedThumbprint."
     }
+    if ($Signature.SignerCertificate.Issuer -notmatch 'Certum' -or
+        $Signature.SignerCertificate.Subject -notmatch 'Open Source Developer Umberto Giacobbi') {
+        throw "Signer for '$FilePath' is not the owner's personal Certum certificate."
+    }
     if (-not $Signature.TimeStamperCertificate) {
         throw "The signature on '$FilePath' has no timestamp."
     }
@@ -85,6 +89,11 @@ foreach ($releasePath in $Path) {
         $storeCertificate = Get-Item -LiteralPath "Cert:/CurrentUser/My/$ExpectedThumbprint" -ErrorAction SilentlyContinue
         if (-not $storeCertificate -or -not $storeCertificate.HasPrivateKey) {
             throw "Connect SimplySign Desktop in this Windows account to use certificate $ExpectedThumbprint."
+        }
+        if ($storeCertificate.Issuer -notmatch 'Certum' -or
+            $storeCertificate.Subject -notmatch 'Open Source Developer Umberto Giacobbi' -or
+            @($storeCertificate.EnhancedKeyUsageList | Where-Object { $_.ObjectId -eq '1.3.6.1.5.5.7.3.3' }).Count -eq 0) {
+            throw 'The selected certificate must be the owner''s personal Certum code-signing certificate.'
         }
         $now = Get-Date
         if ($now -lt $storeCertificate.NotBefore -or $now -gt $storeCertificate.NotAfter) {

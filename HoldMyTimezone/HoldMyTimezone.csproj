@@ -95,6 +95,13 @@ VBWR E -->
     <Exec EnvironmentVariables="HOLDMYTIMEZONE_RELEASE_VERSION=$(HoldMyTimezoneReleaseVersion)" Command="pwsh -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\..\scripts\HoldMyTimezone.ps1&quot; -Action BuildInfo -VersionStatePath &quot;$(HoldMyTimezoneVersionStatePath)&quot; -OutputPath &quot;$(HoldMyTimezoneBuildInfoPath)&quot; -PackageManifestPath &quot;$(MSBuildProjectDirectory)\Package.appxmanifest&quot; -PackageManifestOutputPath &quot;$(HoldMyTimezoneManifestOutputPath)&quot; -Configuration &quot;$(Configuration)&quot; -Platform &quot;$(Platform)&quot; -RuntimeIdentifier &quot;$(RuntimeIdentifier)&quot;" />
   </Target>
 
+  <!-- Local unpackaged builds use the owner's connected Certum certificate. -->
+  <Target Name="SignLocalUnpackagedApplication" AfterTargets="Build"
+          Condition="'$(OS)' == 'Windows_NT' and '$(GITHUB_ACTIONS)' != 'true' and '$(DesignTimeBuild)' != 'true' and '$(WindowsPackageType)' == 'None'">
+    <Error Condition="!Exists('$(TargetDir)$(AssemblyName).exe')" Text="The local application executable is missing; Certum signing cannot proceed." />
+    <Exec Command="pwsh -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\..\scripts\packaging\Sign-VibeWareOfficialFile.ps1&quot; -Path &quot;$(TargetDir)$(AssemblyName).exe&quot;" />
+  </Target>
+
   <ItemGroup>
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>

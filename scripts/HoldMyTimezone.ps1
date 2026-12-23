@@ -1132,10 +1132,8 @@ function Invoke-HoldMyTimezoneUnpackagedPublish {
     if (-not (Test-Path -LiteralPath (Join-Path $publishDirectory 'HoldMyTimezone.exe') -PathType Leaf)) {
         throw 'Unpackaged publish completed without producing HoldMyTimezone.exe.'
     }
-    if ($IsWindows -and $SigningChannel -eq 'Release') {
+    if ($IsWindows -and ($SigningChannel -eq 'Release' -or $env:GITHUB_ACTIONS -ne 'true')) {
         & (Join-Path $script:RepositoryRoot 'scripts/packaging/Sign-VibeWareOfficialFile.ps1') -Path (Join-Path $publishDirectory 'HoldMyTimezone.exe')
-    } elseif ($IsWindows -and $env:GITHUB_ACTIONS -ne 'true') {
-        & (Join-Path $script:RepositoryRoot 'scripts/packaging/Sign-VibeWareDevelopmentFile.ps1') -Path (Join-Path $publishDirectory 'HoldMyTimezone.exe') -Publisher 'CN=Umberto Giacobbi'
     }
     Write-Host "Portable application files ready: $publishDirectory" -ForegroundColor Green
 }
@@ -1168,6 +1166,9 @@ function Resolve-HoldMyTimezonePackageCertificate {
     $publisher = Get-HoldMyTimezonePackagePublisher
     if ($certificate.Subject -cne $publisher) {
         throw "Package certificate Subject '$($certificate.Subject)' must exactly match the manifest Publisher '$publisher'."
+    }
+    if ($certificate.Issuer -notmatch 'Certum' -or $certificate.Subject -notmatch 'Open Source Developer Umberto Giacobbi') {
+        throw 'Local signed MSIX packages require the owner''s personal Certum certificate; the package publisher must also match.'
     }
 
     Write-Host "Using package signing certificate $($certificate.Thumbprint) ($($certificate.Subject))." -ForegroundColor DarkCyan

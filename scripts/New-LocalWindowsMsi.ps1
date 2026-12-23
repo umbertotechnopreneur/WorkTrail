@@ -2,7 +2,7 @@
 #requires -Version 7.0
 <#
 .SYNOPSIS
-Creates a development-signed per-user MSI from this repository's framework-dependent publish.
+Creates a Certum-signed per-user MSI from this repository's framework-dependent publish.
 .DESCRIPTION
 Use already-installed WiX, extension DLLs, C++ tools and Windows App Runtime metadata.
 This command does not restore, download or install dependencies, run tests, or install the MSI.
@@ -37,13 +37,13 @@ if ($WixExtensions.Count -lt 2) { throw 'Provide the existing WiX Netfx and UI e
 $metadataPath = (Resolve-Path -LiteralPath $WindowsAppRuntimeMetadataPath).Path
 $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
 $runtimeVersion = '{0}.{1}.{2}' -f $metadata.Release.Major, $metadata.Release.Minor, $metadata.Release.Patch
-$certificate = & (Join-Path $PSScriptRoot 'packaging/Get-VibeWareDevelopmentCertificate.ps1') -Publisher 'CN=Umberto Giacobbi'
+$certificate = & (Join-Path $PSScriptRoot 'packaging/Get-VibeWareOfficialCertificate.ps1')
 try { $thumbprint = $certificate.Thumbprint } finally { $certificate.Dispose() }
-$signer = Join-Path $PSScriptRoot 'packaging/Sign-VibeWareDevelopmentFile.ps1'
+$signer = Join-Path $PSScriptRoot 'packaging/Sign-VibeWareOfficialFile.ps1'
 $exe = Join-Path $publish 'HoldMyTimezone.exe'
 $signature = Get-AuthenticodeSignature -LiteralPath $exe
-if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $thumbprint) {
-    throw 'The publish executable must be signed with the shared development certificate.'
+if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $thumbprint -or -not $signature.TimeStamperCertificate) {
+    throw 'The publish executable must be signed and timestamped with the personal Certum certificate.'
 }
 $arch = $Architecture.ToLowerInvariant()
 $output = Join-Path $artifacts "installers/local/$arch/HoldMyTimezone-$Version-$arch.msi"
@@ -63,7 +63,7 @@ try {
         -WixPath $WixPath -DotNetRuntimeIcon (Join-Path $repo 'HoldMyTimezone/Assets/HoldMyTimezoneIcon.ico') `
         -HomeUrl 'https://umbertogiacobbi.biz/' -WindowsAppRuntimeVersion $runtimeVersion `
         -WindowsAppRuntimeMetadataPath $metadataPath -PrerequisiteActionDll $action `
-        -ExpectedThumbprint $thumbprint -SignerPath $signer -Extensions $WixExtensions -DevelopmentSigning
+        -ExpectedThumbprint $thumbprint -SignerPath $signer -Extensions $WixExtensions
 } finally {
     $item = Get-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
     if ($item -and -not $item.LinkType -and $item.FullName -eq $temporary -and $item.Parent.FullName -eq $temporaryRoot) {

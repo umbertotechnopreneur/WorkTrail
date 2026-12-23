@@ -206,7 +206,7 @@ HoldMyTimezone $Version - $Platform - UNSIGNED BUILD
 
 This is a preparation artifact, not an installable public release.
 The application package must be signed before installation. Install.ps1 refuses unsigned builds.
-Do not import a development certificate or disable Windows signature checks to install this archive.
+Do not disable Windows signature checks to install this archive.
 The matching Microsoft-signed framework packages are included in Dependencies/.
 
 Source commit: $($buildInfo.gitCommit)

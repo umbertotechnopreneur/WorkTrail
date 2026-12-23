@@ -181,8 +181,14 @@ foreach ($binary in @('HoldMyTimezone.exe')) {
 $signing = 'unsigned'
 if ($IsWindows) {
     $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $publishRoot 'HoldMyTimezone.exe')
-    if ($signature.Status -eq 'Valid') { $signing = 'signed' }
-    elseif ($env:GITHUB_ACTIONS -ne 'true') { throw 'Local executables must use the shared VibeWare development certificate.' }
+    if ($env:GITHUB_ACTIONS -ne 'true') {
+        $certificate = & (Join-Path $PSScriptRoot 'packaging/Get-VibeWareOfficialCertificate.ps1')
+        try { $thumbprint = $certificate.Thumbprint } finally { $certificate.Dispose() }
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $thumbprint -or -not $signature.TimeStamperCertificate) {
+            throw 'Local executables must be signed and timestamped with the personal Certum certificate.'
+        }
+        $signing = 'signed'
+    } elseif ($signature.Status -eq 'Valid') { $signing = 'signed' }
 }
 $archiveName = "HoldMyTimezone-$Version-$Platform-portable-$signing.zip"
 $zipPath = Join-Path $outputRoot $archiveName

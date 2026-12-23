@@ -15,6 +15,13 @@ Before the first use of an external library or binary, scan the downloaded archi
 
 The app project accepts `Debug` directly. Solution configurations map the shared projects separately; do not assume that `Debug|x64` is a solution configuration.
 
+Connect SimplySign in the current Windows account before a local unpackaged
+build. The executable is signed and timestamped with the owner's personal
+Certum certificate. If more than one matching certificate is available, set
+the public thumbprint in the process variable `VIBEWARE_RELEASE_CERTIFICATE_THUMBPRINT`.
+Local MSIX signing additionally requires an exact match with the existing
+package publisher; the build does not change that identity.
+
 ```powershell
 dotnet build ./HoldMyTimezone/HoldMyTimezone.csproj --configuration Debug-Unpackaged -p:Platform=x64 -p:RuntimeIdentifier=win-x64 --artifacts-path ./artifacts/development -p:GenerateAppxPackageOnBuild=false -p:AppxPackageSigningEnabled=false
 dotnet test ./HoldMyTimezone.Core.Tests/HoldMyTimezone.Core.Tests.csproj --configuration Debug -p:Platform=x64 --artifacts-path ./artifacts/development --results-directory ./artifacts/development/test-results/core

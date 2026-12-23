@@ -8,8 +8,7 @@ param(
     [string]$UISource,
     [ValidatePattern('^3\.\d+\.\d+$')][string]$PythonVersion,
     [Parameter(Mandatory)][ValidateSet('x64','arm64')][string]$Architecture,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{40}$')][string]$ExpectedThumbprint,
-    [switch]$DevelopmentSigning
+    [Parameter(Mandatory)][ValidatePattern('^[0-9a-fA-F]{40}$')][string]$ExpectedThumbprint
 )
 $ErrorActionPreference = 'Stop'
 $sourcePath = (Resolve-Path -LiteralPath $Source).Path
@@ -18,13 +17,10 @@ $signature = Get-AuthenticodeSignature -LiteralPath $action
 if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $ExpectedThumbprint) {
     throw 'The prerequisite action must have the expected valid signature.'
 }
-if ($DevelopmentSigning) {
-    $developmentCertificate = & (Join-Path $PSScriptRoot 'Get-VibeWareDevelopmentCertificate.ps1') -Publisher 'CN=Umberto Giacobbi'
-    try {
-        if ($developmentCertificate.Thumbprint -ne $ExpectedThumbprint) { throw 'The action must use the shared development certificate.' }
-    } finally { $developmentCertificate.Dispose() }
-} elseif (!$signature.TimeStamperCertificate) {
-    throw 'A release prerequisite action must have a timestamped signature.'
+if ($signature.SignerCertificate.Issuer -notmatch 'Certum' -or
+    $signature.SignerCertificate.Subject -notmatch 'Open Source Developer Umberto Giacobbi' -or
+    -not $signature.TimeStamperCertificate) {
+    throw 'The prerequisite action must use the personal Certum certificate and a timestamp.'
 }
 $stream = [IO.File]::OpenRead($action)
 try {
