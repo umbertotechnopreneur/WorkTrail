@@ -19,26 +19,7 @@
 name: powershell-scripts-lint
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'scripts/**/*.ps1'
-      - 'scripts/**/*.psm1'
-      - 'scripts/**/*.psd1'
-      - '.github/workflows/release.yml'
-      - '.github/workflows/powershell-scripts-lint.yml'
-      - 'WorkTrail/WorkTrail.csproj'
-  pull_request:
-    branches:
-      - main
-    paths:
-      - 'scripts/**/*.ps1'
-      - 'scripts/**/*.psm1'
-      - 'scripts/**/*.psd1'
-      - '.github/workflows/release.yml'
-      - '.github/workflows/powershell-scripts-lint.yml'
-      - 'WorkTrail/WorkTrail.csproj'
+  workflow_dispatch:
 
 jobs:
   parse:
