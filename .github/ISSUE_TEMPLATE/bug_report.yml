@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -17,7 +17,7 @@
 # VBWR E
 
 name: Bug report
-description: Report a reproducible WorkTrail problem without sharing private activity data.
+description: Report a reproducible HoldMyTimezone problem without sharing private activity data.
 title: "[Bug]: "
 labels:
   - bug
@@ -26,7 +26,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping improve WorkTrail. Remove API keys, personal screenshots, private paths, window titles, and confidential activity data before submitting. Report vulnerabilities privately through the security policy.
+        Thanks for helping improve HoldMyTimezone. Remove API keys, personal screenshots, private paths, window titles, and confidential activity data before submitting. Report vulnerabilities privately through the security policy.
 
   - type: input
     id: version

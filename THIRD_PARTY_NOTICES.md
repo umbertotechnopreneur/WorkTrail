@@ -60,7 +60,7 @@ the command completed with exit code 0 and reported no threats.
 
 ## Offline national holidays and Latin sanctoral selection
 
-`WorkTrail.Core/Data/celestial-calendar.json` bundles 49 national calendars.
+`HoldMyTimezone.Core/Data/celestial-calendar.json` bundles 49 national calendars.
 Most cover 2026-01-01 through 2028-03-31; each country records its actual period.
 The rule-based records were generated with
 [holidays 0.107](https://github.com/vacanza/holidays/tree/v0.107) (MIT license),
@@ -72,7 +72,7 @@ does not present make-up workdays as holidays.
 Hong Kong and Indonesia use the official 2026 and 2027 dates recorded in
 `scripts/official-holidays.json`, with government source links on each event.
 Optional collective leave is excluded. The holidays library's MIT copyright and
-permission notice is included in `WorkTrail/Assets/Celestial/ThirdParty/holidays-license.txt`.
+permission notice is included in `HoldMyTimezone/Assets/Celestial/ThirdParty/holidays-license.txt`.
 
 The same JSON contains 211 Latin fixed-date sanctoral entries covering 191
 distinct recurring dates. Their calendar keys and Latin labels come from the
@@ -86,7 +86,7 @@ records the pinned source and quality rules used to build the JSON.
 
 ## Celestial star catalog subset
 
-`TrackMeUp.Core/Data/sky-catalog.json` includes 83 J2000 ICRS stellar coordinates and available V-band
+`HoldMyTimezone.Core/Data/sky-catalog.json` includes 83 J2000 ICRS stellar coordinates and available V-band
 magnitudes retrieved from the [SIMBAD astronomical database, CDS, Strasbourg](https://simbad.cds.unistra.fr/)
 on 2026-09-19 through its [TAP service](https://simbad.cds.unistra.fr/simbad/sim-tap).
 This small selection of scientific facts is attributed to SIMBAD and its original
@@ -115,11 +115,11 @@ not bundled, redistributed or a source of historical orbital positions. SGP.NET
 propagates recent elements for an approximate local-sky marker; this does not
 establish optical visibility or a predicted pass. The 24 project-authored
 decorative sky keyframes and glow colors are stored separately in
-`TrackMeUp.Core/Data/sky-palette.json`.
+`HoldMyTimezone.Core/Data/sky-palette.json`.
 
 ## Curated annual meteor shower data and celestial event definitions
 
-`TrackMeUp.Core/Data/meteor-showers.json` contains eight selected activity periods
+`HoldMyTimezone.Core/Data/meteor-showers.json` contains eight selected activity periods
 and peak solar longitudes from the International Meteor Organization's
 [2026 Meteor Shower Calendar, Table 5](https://www.imo.net/files/meteor-shower/cal2026.pdf):
 Quadrantids, April Lyrids, eta-Aquariids, Perseids, Orionids, Leonids, Geminids and
@@ -155,13 +155,13 @@ They are informational coordinate labels, not astrological predictions.
 
 ## Distributed world-clock data, weather, and media
 
-- Territory weekend conventions in `WorkTrail.Core/Application/RegionalWeekend.cs` reference [Unicode CLDR 48 week data](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-core/supplemental/weekData.json). Unicode publishes its data under the [Unicode License v3](https://www.unicode.org/license.txt).
+- Territory weekend conventions in `HoldMyTimezone.Core/Application/RegionalWeekend.cs` reference [Unicode CLDR 48 week data](https://github.com/unicode-org/cldr-json/blob/48.0.0/cldr-json/cldr-core/supplemental/weekData.json). Unicode publishes its data under the [Unicode License v3](https://www.unicode.org/license.txt).
 
-- The Sun and Moon reference photographs in `TrackMeUp/Assets/Celestial/` are NASA public-domain U.S. government imagery. Sun credit: NASA/SDO; courtesy of NASA/SDO and the AIA, EVE, and HMI science teams. Moon credit: NASA, Apollo 11. The source pages, exact download URLs, SHA-256 values, framing, and NASA/SDO usage guidance are recorded in [`Celestial/PROVENANCE.md`](TrackMeUp/Assets/Celestial/PROVENANCE.md). Preserve the credits; NASA does not endorse TrackMeUp. These third-party photographs are outside the repository MIT grant and outside TrackMeUp Brand Assets.
+- The Sun and Moon reference photographs in `HoldMyTimezone/Assets/Celestial/` are NASA public-domain U.S. government imagery. Sun credit: NASA/SDO; courtesy of NASA/SDO and the AIA, EVE, and HMI science teams. Moon credit: NASA, Apollo 11. The source pages, exact download URLs, SHA-256 values, framing, and NASA/SDO usage guidance are recorded in [`Celestial/PROVENANCE.md`](HoldMyTimezone/Assets/Celestial/PROVENANCE.md). Preserve the credits; NASA does not endorse TrackMeUp. These third-party photographs are outside the repository MIT grant and outside TrackMeUp Brand Assets.
 - World-clock city coordinates, population, and IANA time zones are derived from [GeoNames cities500](https://download.geonames.org/export/dump/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Optional current observations are supplied directly by OpenWeather under the API key and plan selected by the person running TrackMeUp. OpenWeather data is provider material, is not covered by the repository MIT License, and remains subject to the provider's applicable service, data, attribution, redistribution, and plan terms. The application preserves visible linked provider attribution whenever that weather is shown.
-- `TrackMeUp/Assets/WorldClocks/ThirdParty/OpenWeather/ow_logo.svg` is the official OpenWeather attribution mark downloaded from [OpenWeather's published SVG](https://openweathermap.org/payload/api/media/file/ow_logo.svg). Its SHA-256 is `fd0ad613ebcdb5f013df98bf75603c83fe1f3f0a5f677118b99557da8ac9281c`. The mark is third-party provider artwork, not TrackMeUp-authored material, TrackMeUp Brand Assets, or MIT-licensed repository artwork; preserve it unchanged with its attribution when redistributing weather-enabled binaries.
-- The bundled seasonal Urban Wash skyline files and composable atmosphere overlays are TrackMeUp-directed project artwork, not third-party Wikimedia derivatives. They are outside the repository MIT grant and were explicitly authorized by the project owner for public publication on 2026-08-30, as recorded in `TrackMeUp/Assets/WorldClocks/PROVENANCE.md`, `TrackMeUp/Assets/WorldClocks/Overlays/PROVENANCE.md`, and `ASSET_LICENSING.md`. Exact skyline SHA-256 values are distributed in `ATTRIBUTION.md`, `ATTRIBUTION.json`, and the SQLite catalog.
+- `HoldMyTimezone/Assets/WorldClocks/ThirdParty/OpenWeather/ow_logo.svg` is the official OpenWeather attribution mark downloaded from [OpenWeather's published SVG](https://openweathermap.org/payload/api/media/file/ow_logo.svg). Its SHA-256 is `fd0ad613ebcdb5f013df98bf75603c83fe1f3f0a5f677118b99557da8ac9281c`. The mark is third-party provider artwork, not TrackMeUp-authored material, TrackMeUp Brand Assets, or MIT-licensed repository artwork; preserve it unchanged with its attribution when redistributing weather-enabled binaries.
+- The bundled seasonal Urban Wash skyline files and composable atmosphere overlays are TrackMeUp-directed project artwork, not third-party Wikimedia derivatives. They are outside the repository MIT grant and were explicitly authorized by the project owner for public publication on 2026-08-30, as recorded in `HoldMyTimezone/Assets/WorldClocks/PROVENANCE.md`, `HoldMyTimezone/Assets/WorldClocks/Overlays/PROVENANCE.md`, and `ASSET_LICENSING.md`. Exact skyline SHA-256 values are distributed in `ATTRIBUTION.md`, `ATTRIBUTION.json`, and the SQLite catalog.
 
 Other repository artwork is mapped in [`ASSET_LICENSING.md`](ASSET_LICENSING.md).
 That record distinguishes owner-attested first-party assets from third-party

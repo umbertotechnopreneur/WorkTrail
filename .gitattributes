@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -23,13 +23,13 @@
 .githooks/* text eol=lf
 
 # Preserve the official third-party attribution mark byte-for-byte across checkout configurations.
-WorkTrail/Assets/WorldClocks/ThirdParty/OpenWeather/ow_logo.svg binary
+HoldMyTimezone/Assets/WorldClocks/ThirdParty/OpenWeather/ow_logo.svg binary
 
 # These generated records bind SHA-256 of their exact bytes; never normalize their line endings.
 design/world-clocks/watercolor/generation-manifest-v1.json -text
 design/world-clocks/watercolor/runtime-v3/runtime-asset-manifest.json -text
 design/world-clocks/watercolor/runtime-v4/runtime-asset-manifest.json -text
-WorkTrail/Assets/WorldClocks/SOURCE-MANIFEST.json -text
-WorkTrail/Assets/WorldClocks/RUNTIME-ASSET-MANIFEST.json -text
-WorkTrail/Assets/WorldClocks/PACKAGED-ASSET-MANIFEST.json -text
-WorkTrail/Assets/WorldClocks/ATTRIBUTION.json -text
+HoldMyTimezone/Assets/WorldClocks/SOURCE-MANIFEST.json -text
+HoldMyTimezone/Assets/WorldClocks/RUNTIME-ASSET-MANIFEST.json -text
+HoldMyTimezone/Assets/WorldClocks/PACKAGED-ASSET-MANIFEST.json -text
+HoldMyTimezone/Assets/WorldClocks/ATTRIBUTION.json -text

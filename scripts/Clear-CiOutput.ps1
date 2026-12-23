@@ -40,7 +40,7 @@ foreach ($stage in @('Archive', 'DotNet', 'NuGet')) {
 $cleanFailed = $false
 if ($clearedStages.Archive -and $clearedStages.DotNet -and $clearedStages.NuGet) {
     # Never invoke MSBuild targets from dependencies that failed their security gate.
-    $cleanTargets = @((Join-Path $repositoryRoot 'WorkTrail.slnx'))
+    $cleanTargets = @((Join-Path $repositoryRoot 'HoldMyTimezone.slnx'))
     if ($Configuration -eq 'Debug') {
         # The lint job builds test projects directly; the solution has no Debug|x64 configuration.
         $cleanTargets = @(git -C $repositoryRoot ls-files -- '*.Tests.csproj')

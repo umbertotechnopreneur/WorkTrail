@@ -1,8 +1,8 @@
 #requires -Version 7.0
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -19,7 +19,7 @@
 
 <#
 .SYNOPSIS
-Enables WorkTrail's automatic C# whitespace formatting before local commits.
+Enables HoldMyTimezone's automatic C# whitespace formatting before local commits.
 #>
 [CmdletBinding()]
 param()

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -16,7 +16,7 @@
 #
 # VBWR E
 
-"""Build WorkTrail's offline agenda JSON from pinned holiday and sanctoral sources."""
+"""Build HoldMyTimezone's offline agenda JSON from pinned holiday and sanctoral sources."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def load_latin(edition: str, cache: Path, refresh: bool) -> dict[str, str]:
     path = cache / f"litcal-{edition}-la.json"
     if refresh:
         request = urllib.request.Request(latin_url(edition), headers={
-            "User-Agent": "WorkTrail-Agenda-Asset-Generator/1.0",
+            "User-Agent": "HoldMyTimezone-Agenda-Asset-Generator/1.0",
             "Accept": "application/json",
         })
         with urllib.request.urlopen(request, timeout=45) as response:

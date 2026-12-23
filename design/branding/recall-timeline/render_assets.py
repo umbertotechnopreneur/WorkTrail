@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -29,11 +29,11 @@ from PIL import Image, ImageCms, ImageFilter, PngImagePlugin
 ROOT = Path(__file__).resolve().parent
 SOURCE_DIR = ROOT / "source"
 OUTPUT_DIR = ROOT / "output"
-SOCIAL_PREVIEW_PATH = OUTPUT_DIR / "worktrail-social-preview-github-1280x640.png"
+SOCIAL_PREVIEW_PATH = OUTPUT_DIR / "holdmytimezone-social-preview-github-1280x640.png"
 
 SOURCE_FILES = {
-    "dark": SOURCE_DIR / "worktrail-recall-timeline-theme-dark-source.png",
-    "light": SOURCE_DIR / "worktrail-recall-timeline-theme-light-source.png",
+    "dark": SOURCE_DIR / "holdmytimezone-recall-timeline-theme-dark-source.png",
+    "light": SOURCE_DIR / "holdmytimezone-recall-timeline-theme-light-source.png",
 }
 
 MASTER_SIZE = (3840, 1280)
@@ -50,7 +50,7 @@ def png_metadata(title: str, description: str) -> PngImagePlugin.PngInfo:
     info = PngImagePlugin.PngInfo()
     info.add_text("Title", title)
     info.add_text("Description", description)
-    info.add_text("Software", "WorkTrail recall-timeline asset renderer")
+    info.add_text("Software", "HoldMyTimezone recall-timeline asset renderer")
     info.add_text("Provenance", "AI-generated source artwork; deterministic crop, color, and export refinement. No text wordmark.")
     return info
 
@@ -134,24 +134,24 @@ def render() -> None:
         # Active app configuration still consumes these legacy filenames. Rename
         # them only when their configuration consumers migrate in the same change.
         generated = {
-            OUTPUT_DIR / f"worktrail-recall-timeline-art-theme-{theme}-master-3840x1280.png": (
+            OUTPUT_DIR / f"holdmytimezone-recall-timeline-art-theme-{theme}-master-3840x1280.png": (
                 art,
-                f"WorkTrail recall timeline artwork, {theme} theme",
+                f"HoldMyTimezone recall timeline artwork, {theme} theme",
                 "Art-only master with the selected page retrieval gesture.",
             ),
-            OUTPUT_DIR / f"worktrail-recall-timeline-banner-theme-{theme}-master-3840x1280.png": (
+            OUTPUT_DIR / f"holdmytimezone-recall-timeline-banner-theme-{theme}-master-3840x1280.png": (
                 art,
-                f"WorkTrail recall timeline banner, {theme} theme",
+                f"HoldMyTimezone recall timeline banner, {theme} theme",
                 "Art-only 3:1 banner with the selected page retrieval gesture.",
             ),
-            OUTPUT_DIR / f"worktrail-recall-timeline-banner-theme-{theme}-readme-2400x800.png": (
+            OUTPUT_DIR / f"holdmytimezone-recall-timeline-banner-theme-{theme}-readme-2400x800.png": (
                 readme_banner,
-                f"WorkTrail recall timeline README banner, {theme} theme",
+                f"HoldMyTimezone recall timeline README banner, {theme} theme",
                 "Art-only GitHub README 3:1 banner with the selected page retrieval gesture.",
             ),
-            OUTPUT_DIR / f"worktrail-recall-timeline-mark-theme-{theme}-1024x1024.png": (
+            OUTPUT_DIR / f"holdmytimezone-recall-timeline-mark-theme-{theme}-1024x1024.png": (
                 mark,
-                f"WorkTrail recall timeline square mark, {theme} theme",
+                f"HoldMyTimezone recall timeline square mark, {theme} theme",
                 "Square crop focused on the rediscovered-page gesture.",
             ),
         }
@@ -161,31 +161,31 @@ def render() -> None:
             outputs.append(path)
 
     dark_preview = Image.open(
-        OUTPUT_DIR / "worktrail-recall-timeline-banner-theme-dark-readme-2400x800.png"
+        OUTPUT_DIR / "holdmytimezone-recall-timeline-banner-theme-dark-readme-2400x800.png"
     ).convert("RGBA")
     light_preview = Image.open(
-        OUTPUT_DIR / "worktrail-recall-timeline-banner-theme-light-readme-2400x800.png"
+        OUTPUT_DIR / "holdmytimezone-recall-timeline-banner-theme-light-readme-2400x800.png"
     ).convert("RGBA")
     preview = Image.new("RGBA", (2400, 1600), (255, 255, 255, 255))
     preview.alpha_composite(dark_preview, (0, 0))
     preview.alpha_composite(light_preview, (0, 800))
-    preview_path = OUTPUT_DIR / "worktrail-recall-timeline-theme-pair-preview-2400x1600.png"
+    preview_path = OUTPUT_DIR / "holdmytimezone-recall-timeline-theme-pair-preview-2400x1600.png"
     save_rgba(
         preview,
         preview_path,
-        title="WorkTrail recall timeline dark and light preview",
+        title="HoldMyTimezone recall timeline dark and light preview",
         description="Stacked preview of the selected dark and light README banners.",
     )
     outputs.append(preview_path)
 
     if not SOCIAL_PREVIEW_PATH.is_file():
-        raise FileNotFoundError(f"Required WorkTrail social preview is missing: {SOCIAL_PREVIEW_PATH}")
+        raise FileNotFoundError(f"Required HoldMyTimezone social preview is missing: {SOCIAL_PREVIEW_PATH}")
     outputs.append(SOCIAL_PREVIEW_PATH)
 
     manifest = {
-        "product": "WorkTrail",
+        "product": "HoldMyTimezone",
         "concept": "Recall Timeline",
-        "status": "selected direction, WorkTrail social preview added; legacy banner outputs retained pending configuration migration",
+        "status": "selected direction, HoldMyTimezone social preview added; legacy banner outputs retained pending configuration migration",
         "format": "PNG truecolor RGBA, 8 bits per channel; generated outputs embed an sRGB profile",
         "social_preview": {
             "file": SOCIAL_PREVIEW_PATH.relative_to(ROOT).as_posix(),

@@ -1,6 +1,6 @@
 ## Summary
 
-What does this change do for someone using or maintaining WorkTrail? A few sentences are enough.
+What does this change do for someone using or maintaining HoldMyTimezone? A few sentences are enough.
 
 ## Why
 
@@ -30,7 +30,7 @@ If the change affects the UI, add before/after images with private information r
 - [ ] This pull request stays focused and leaves out unrelated changes.
 - [ ] The changelog reflects the final PR scope, or the reason for no entry is recorded above.
 - [ ] Applicable task and lesson records reflect what is completed, pending, and verified.
-- [ ] New behavior goes through `IWorkTrailApplication`; UI and CLI code only collect input and display results.
+- [ ] New behavior goes through `IHoldMyTimezoneApplication`; UI and CLI code only collect input and display results.
 - [ ] Public or protected C# APIs have XML documentation where required.
 - [ ] New first-party C# files start with `// SPDX-License-Identifier: MIT`.
 - [ ] I've recorded where new dependencies and assets came from and checked that their licenses allow this use.

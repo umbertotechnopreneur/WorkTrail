@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -45,7 +45,7 @@ foreach($c in $ordered){
 }
 $data=Get-Content -LiteralPath $DataPath -Raw|ConvertFrom-Json
 $data.zones=$zones;$data.periods=$periods
-$data|Add-Member -NotePropertyName catalogSource -NotePropertyValue 'WorkTrail/Assets/WorldClocks/world-clocks.sqlite3' -Force
-$data|Add-Member -NotePropertyName catalogSha256 -NotePropertyValue (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot '../../../WorkTrail/Assets/WorldClocks/world-clocks.sqlite3') -Algorithm SHA256).Hash -Force
+$data|Add-Member -NotePropertyName catalogSource -NotePropertyValue 'HoldMyTimezone/Assets/WorldClocks/world-clocks.sqlite3' -Force
+$data|Add-Member -NotePropertyName catalogSha256 -NotePropertyValue (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot '../../../HoldMyTimezone/Assets/WorldClocks/world-clocks.sqlite3') -Algorithm SHA256).Hash -Force
 $data|ConvertTo-Json -Depth 10|Set-Content -LiteralPath $DataPath -Encoding utf8
 [pscustomobject]@{Cities=$zones.Count;DistinctTimeZones=$cache.Count;UtcPeriods=$periods.Count;SourceSha256=$data.catalogSha256}|ConvertTo-Json -Compress

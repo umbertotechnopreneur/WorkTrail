@@ -1,7 +1,7 @@
-# How WorkTrail is maintained
+# How HoldMyTimezone is maintained
 
 I'm [Umberto Giacobbi](https://github.com/umbertotechnopreneur), the maintainer
-of WorkTrail. I develop it with help from a few contributors. This guide explains
+of HoldMyTimezone. I develop it with help from a few contributors. This guide explains
 how to suggest changes and how I decide what goes into the app.
 
 ## Who looks after the project
@@ -12,7 +12,7 @@ When a discussion doesn't reach agreement, I make the final call.
 
 Repository ownership does not override the MIT license. Contributions accepted
 into the project are licensed as described in [CONTRIBUTING.md](CONTRIBUTING.md),
-while the WorkTrail name and brand assets remain governed by
+while the HoldMyTimezone name and brand assets remain governed by
 [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Suggesting a change
@@ -30,7 +30,7 @@ Every change to `main` goes through a pull request. Keep it focused, make sure
 the required checks pass, and resolve review comments. Contributions must also
 follow the contributor rules and explain where any added material came from.
 
-WorkTrail currently has one maintainer. GitHub doesn't allow authors to approve
+HoldMyTimezone currently has one maintainer. GitHub doesn't allow authors to approve
 their own pull requests, so a separate approval isn't required. The maintainer
 still reviews every change and its test results before merging it as a single
 commit (squash merge). They review external contributions too.

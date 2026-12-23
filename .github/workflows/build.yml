@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -69,7 +69,7 @@ jobs:
       - name: Restore and audit NuGet dependencies
         shell: pwsh
         run: |
-          dotnet restore ./WorkTrail.slnx -p:Platform=x64 -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904
+          dotnet restore ./HoldMyTimezone.slnx -p:Platform=x64 -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
@@ -114,18 +114,18 @@ jobs:
         run: ./scripts/Test-DependencySecurity.ps1 -Stage DotNet -OutputDirectory artifacts/ci/security
 
       - name: Restore Release solution
-        run: dotnet restore .\WorkTrail.slnx -p:Configuration=Release-Unpackaged -p:Platform=${{ matrix.platform }}
+        run: dotnet restore .\HoldMyTimezone.slnx -p:Configuration=Release-Unpackaged -p:Platform=${{ matrix.platform }}
 
       - name: Scan restored packages and extracted dependencies
         shell: pwsh -NoProfile -File {0}
         run: ./scripts/Test-DependencySecurity.ps1 -Stage NuGet -OutputDirectory artifacts/ci/security
 
       - name: Build Release solution
-        run: dotnet build .\WorkTrail.slnx --configuration Release-Unpackaged -p:Platform=${{ matrix.platform }} --no-restore -p:ContinuousIntegrationBuild=true -p:EnableNETAnalyzers=true -p:EnforceCodeStyleInBuild=true -p:TreatWarningsAsErrors=true
+        run: dotnet build .\HoldMyTimezone.slnx --configuration Release-Unpackaged -p:Platform=${{ matrix.platform }} --no-restore -p:ContinuousIntegrationBuild=true -p:EnableNETAnalyzers=true -p:EnforceCodeStyleInBuild=true -p:TreatWarningsAsErrors=true
 
       - name: Test Release solution
         if: matrix.platform == 'x64'
-        run: dotnet test .\WorkTrail.slnx --configuration Release-Unpackaged -p:Platform=x64 --no-build --no-restore -m:1 --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory artifacts/ci/test-results/release
+        run: dotnet test .\HoldMyTimezone.slnx --configuration Release-Unpackaged -p:Platform=x64 --no-build --no-restore -m:1 --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory artifacts/ci/test-results/release
 
       - name: Clean CI output
         if: always()

@@ -1,7 +1,7 @@
 # Licenza e provenienza
 
 Dataset preparato il 24 settembre 2026 per le note private di pianificazione
-WorkTrail. Contiene nomi e ricorrenze informative; non include logica di
+HoldMyTimezone. Contiene nomi e ricorrenze informative; non include logica di
 chiusura, obblighi liturgici, biografie o immagini.
 
 ## Dati principali: Apache-2.0

@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "HoldMyTimezone (MSIX)": {
+      "commandName": "MsixPackage"
+    },
+    "HoldMyTimezone (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

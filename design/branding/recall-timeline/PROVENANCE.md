@@ -6,7 +6,7 @@ This record accompanies the assets in this directory for publication review.
 
 - Date: 2026-08-10.
 - Method: Codex built-in image generation, followed by deterministic local refinement with Pillow.
-- Visual references: no third-party images or brand assets were supplied to the generator. The original direction used the repository's then-current product framing and approved icon direction; the current product is WorkTrail.
+- Visual references: no third-party images or brand assets were supplied to the generator. The original direction used the repository's then-current product framing and approved icon direction; the current product is HoldMyTimezone.
 - Human direction: the project owner specified the visual-memory timeline, the left-to-right blurred-to-sharp progression, the mixed folders/pictures/files/web pages, and the coral gesture that lifts a rediscovered page. The project owner selected the dark and light source pair used here.
 
 ## Selected generation prompt (historical record)
@@ -37,12 +37,12 @@ The light source was produced by adapting only the theme and contrast while pres
 - PNG conversion to truecolor RGBA, 8 bits per channel, with embedded sRGB profile for generated files.
 - Automatic PNG-header validation and SHA-256 manifest generation.
 
-## WorkTrail GitHub social preview derivative
+## HoldMyTimezone GitHub social preview derivative
 
 - Date: 2026-09-22.
 - Method: approved Codex built-in ImageGen artwork followed by a size-only high-quality bicubic resize from 1774 x 887 to 1280 x 640.
-- Purpose: provide a 2:1 WorkTrail GitHub repository social preview without copying a product screenshot or UI.
-- Output: `output/worktrail-social-preview-github-1280x640.png`.
+- Purpose: provide a 2:1 HoldMyTimezone GitHub repository social preview without copying a product screenshot or UI.
+- Output: `output/holdmytimezone-social-preview-github-1280x640.png`.
 - Classification: illustrative promotional artwork, not a product screenshot or UI depiction.
 - Constraints: no product text, wordmark, compositing, watermark, people, or fabricated interface details were added during the derivative step.
 
@@ -50,6 +50,6 @@ The approved ImageGen source remains outside the repository. The publication-siz
 
 ## Publication approval
 
-The intended destination is the public WorkTrail repository. These images are WorkTrail Brand Assets governed by the repository's [Trademark and Brand Policy](../../../TRADEMARKS.md), not by the MIT License.
+The intended destination is the public HoldMyTimezone repository. These images are HoldMyTimezone Brand Assets governed by the repository's [Trademark and Brand Policy](../../../TRADEMARKS.md), not by the MIT License.
 
 On 2026-08-30, project owner Umberto Giacobbi confirmed that the original assets were generated with AI-assisted workflows run on systems under his control, completed human visual review, and authorized the selected assets for publication in the public source repository and official product binaries. On 2026-09-22, the project owner selected the approved ImageGen derivative above for the WorkTrail rebrand. See the repository-wide [`AI_ASSET_PROVENANCE.md`](../AI_ASSET_PROVENANCE.md) declaration and [asset licensing record](../../../ASSET_LICENSING.md). This record is not legal advice.

@@ -1,35 +1,35 @@
-# WorkTrail — See time zones and availability at a glance
+# HoldMyTimezone — See time zones and availability at a glance
 
-[![Build status](https://github.com/umbertotechnopreneur/WorkTrail/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/umbertotechnopreneur/WorkTrail/actions/workflows/build.yml)
+[![Build status](https://github.com/umbertotechnopreneur/HoldMyTimezone/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/umbertotechnopreneur/HoldMyTimezone/actions/workflows/build.yml)
 ![Platform: Windows 11](https://img.shields.io/badge/platform-Windows_11-0078D4)
 ![Status: pre-production](https://img.shields.io/badge/status-pre--production-F9665B)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2EA44F)](LICENSE)
 
-I work with people in different time zones. Converting one hour at a time does not tell me when our working days overlap, or whether an appointment falls on someone else's rest day. I built WorkTrail around a visual availability grid so I can compare the same moment across cities and choose a meeting time at a glance.
+I work with people in different time zones. Converting one hour at a time does not tell me when our working days overlap, or whether an appointment falls on someone else's rest day. I built HoldMyTimezone around a visual availability grid so I can compare the same moment across cities and choose a meeting time at a glance.
 
 Choose your home city, open **World availability**, and scroll across five days around the date you select. Compare local times, working hours, reserve margins, holidays and personal exceptions in one grid. Use it to plan meetings and appointments across time zones, then export the selected 16 or 24 hours to a PDF with selectable text and vector timetable cells.
 
-WorkTrail uses native **WinUI 3** windows. Keep the planner, world clocks, calendars, Moon and sky views open as independent desktop widgets. Windows remember their placement and can snap to screen edges or other WorkTrail windows. Hide the launcher in the notification area while your widgets stay open. I keep memory use, performance and resource cleanup in view as I develop; the source is open for inspection.
+HoldMyTimezone uses native **WinUI 3** windows. Keep the planner, world clocks, calendars, Moon and sky views open as independent desktop widgets. Windows remember their placement and can snap to screen edges or other HoldMyTimezone windows. Hide the launcher in the notification area while your widgets stay open. I keep memory use, performance and resource cleanup in view as I develop; the source is open for inspection.
 
-**[Get started](#get-worktrail)** · [Desktop tools](docs/CELESTIAL_DESKTOP.md) · [Privacy](docs/PRIVACY.md) · [Build guide](docs/DEVELOPMENT.md)
+**[Get started](#get-holdmytimezone)** · [Desktop tools](docs/CELESTIAL_DESKTOP.md) · [Privacy](docs/PRIVACY.md) · [Build guide](docs/DEVELOPMENT.md)
 
 <p align="center">
-  <img src="docs/images/readme/trackmeup-world-clocks-it.png" alt="WorkTrail world clocks in Italian" width="100%" />
+  <img src="docs/images/readme/trackmeup-world-clocks-it.png" alt="HoldMyTimezone world clocks in Italian" width="100%" />
 </p>
 
 *Actual world-clock window from an earlier build, shown in Italian. The new launcher is not pictured. See the [screenshot provenance](docs/images/readme/celestial-screenshots-PROVENANCE.md).*
 
-## Get WorkTrail
+## Get HoldMyTimezone
 
-WorkTrail targets **Windows 11 x64 and ARM64**. The Microsoft Store channel is separate from the [GitHub Releases](https://github.com/umbertotechnopreneur/WorkTrail/releases) channel. GitHub release downloads use **portable ZIPs**: extract the complete archive and run `WorkTrail.exe`. Keep its DLLs and resource folders together. Linux and macOS are source-only, without binaries or compatibility promises.
+HoldMyTimezone targets **Windows 11 x64 and ARM64**. The Microsoft Store channel is separate from the [GitHub Releases](https://github.com/umbertotechnopreneur/HoldMyTimezone/releases) channel. GitHub release downloads use **portable ZIPs**: extract the complete archive and run `HoldMyTimezone.exe`. Keep its DLLs and resource folders together. Linux and macOS are source-only, without binaries or compatibility promises.
 
 The next portable release is being prepared. Its publication and download availability are separate from the source features described here.
 
 To work on the source, install PowerShell 7, the .NET 10 SDK and the Windows build tools described in the [development guide](docs/DEVELOPMENT.md). Start with:
 
 ```powershell
-git clone https://github.com/umbertotechnopreneur/WorkTrail.git WorkTrail
-Set-Location .\WorkTrail
+git clone https://github.com/umbertotechnopreneur/HoldMyTimezone.git HoldMyTimezone
+Set-Location .\HoldMyTimezone
 pwsh -NoProfile -File ./scripts/Install-GitHooks.ps1
 ```
 
@@ -54,17 +54,17 @@ Weather, satellite data and space-weather information use external sources when 
 
 ## Build and contribute
 
-The Windows views call `IWorkTrailApplication`. `WorkTrail.Core` owns settings, astronomy and Windows integration; `WorkTrail.Presentation` contains passive projection and window-state helpers. See [architecture](docs/ARCHITECTURE.md), [development](docs/DEVELOPMENT.md), [contributing](CONTRIBUTING.md) and [licenses](THIRD_PARTY_NOTICES.md).
+The Windows views call `IHoldMyTimezoneApplication`. `HoldMyTimezone.Core` owns settings, astronomy and Windows integration; `HoldMyTimezone.Presentation` contains passive projection and window-state helpers. See [architecture](docs/ARCHITECTURE.md), [development](docs/DEVELOPMENT.md), [contributing](CONTRIBUTING.md) and [licenses](THIRD_PARTY_NOTICES.md).
 
-Project-authored code and documentation use the [MIT License](LICENSE). The WorkTrail name and brand assets follow [TRADEMARKS.md](TRADEMARKS.md).
+Project-authored code and documentation use the [MIT License](LICENSE). The HoldMyTimezone name and brand assets follow [TRADEMARKS.md](TRADEMARKS.md).
 
 ## More from MeUp
 
 - [AgentInbox](https://github.com/umbertotechnopreneur/AgentInbox): connect your inboxes to your AI assistant.
 - [PromptMeUp](https://github.com/umbertotechnopreneur/PromptMeUp): Can't remember that command? Git, Bash, or PowerShell: describe what you want to do. hm is here to help.
-- [WorkTrail](https://github.com/umbertotechnopreneur/WorkTrail): compare time zones and availability at a glance, with independent desktop widgets.
+- [HoldMyTimezone](https://github.com/umbertotechnopreneur/HoldMyTimezone): compare time zones and availability at a glance, with independent desktop widgets.
 
-I’m Umberto Giacobbi. I built and maintain WorkTrail, with help from contributors. Find me on [LinkedIn](https://www.linkedin.com/in/umbertogiacobbi/) or at [umbertogiacobbi.biz](https://umbertogiacobbi.biz/).
+I’m Umberto Giacobbi. I built and maintain HoldMyTimezone, with help from contributors. Find me on [LinkedIn](https://www.linkedin.com/in/umbertogiacobbi/) or at [umbertogiacobbi.biz](https://umbertogiacobbi.biz/).
 
 ---
 

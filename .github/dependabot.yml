@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -21,11 +21,11 @@ version: 2
 updates:
   - package-ecosystem: nuget
     directories:
-      - /WorkTrail
-      - /WorkTrail.Core
-      - /WorkTrail.Core.Tests
-      - /WorkTrail.Presentation
-      - /WorkTrail.Presentation.Tests
+      - /HoldMyTimezone
+      - /HoldMyTimezone.Core
+      - /HoldMyTimezone.Core.Tests
+      - /HoldMyTimezone.Presentation
+      - /HoldMyTimezone.Presentation.Tests
     schedule:
       interval: weekly
       day: monday

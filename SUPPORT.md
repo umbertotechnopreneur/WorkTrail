@@ -1,6 +1,6 @@
-# Need a hand with WorkTrail?
+# Need a hand with HoldMyTimezone?
 
-Open a [GitHub issue](https://github.com/umbertotechnopreneur/TrackMeUp/issues) if you've found a bug, spotted a confusing bit of documentation, or need help building or testing the app. You can suggest a feature there too.
+Open a [GitHub issue](https://github.com/umbertotechnopreneur/HoldMyTimezone/issues) if you've found a bug, spotted a confusing bit of documentation, or need help building or testing the app. You can suggest a feature there too.
 
 Have a quick look at existing issues first. Someone may already have an answer or be working on the same thing.
 

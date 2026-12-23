@@ -1,15 +1,15 @@
-# WorkTrail repository instructions
+# HoldMyTimezone repository instructions
 
 These instructions apply to every change in this repository.
 
 ## Product and documentation
 
-- Follow the [MeUp style guide](docs/assets/meup/README.md). Keep a common README structure and author signature across AgentInbox, PromptMeUp, and WorkTrail while giving each a distinct accent and concrete benefit.
+- Follow the [MeUp style guide](docs/assets/meup/README.md). Keep a common README structure and author signature across AgentInbox, PromptMeUp, and HoldMyTimezone while giving each a distinct accent and concrete benefit.
 - Open each README with the concrete problem I encountered in daily work, then explain how I built the app to solve it and what the reader can do with it. Keep the problem and solution ahead of architecture, branding, optional examples, and project history. Use honest, specific language; light humor is welcome when it fits.
 - Use plain English, short sentences, concrete actions, useful examples, and "you" for the reader. Use "I", "me", and "my" for the solo maintainer, never company-style "we", "us", or "our", or third-person labels such as "the author" or "the developer". Apply this voice to captions and provenance notes too; keep contributor credits accurate.
 - Avoid filler, hype, vague promises, corporate language, and AI-sounding prose. Never promise unlimited capacity or untested compatibility. Preserve exact commands, UI labels, privacy facts, limitations, contributor credits, and the distinction between implemented, tested, and planned behavior.
 - Preserve third-party quotations, licenses and attribution. Describe current behavior in documentation; do not accumulate development stories, completed-task archives or historical validation reports. Keep UI strings separate from business logic and detailed validation procedures out of the product README.
-- Keep roadmaps, design explorations, pricing, commercial strategy, launch plans, future proposals, OAuth/Store procedures, owner checkpoints, and raw Store exports outside Git in the owner's Obsidian product notes under `40_Business/Products/WorkTrail/`, with shared MeUp decisions in `40_Business/Products/MeUp/`. Before publication or Store-listing work, read `40_Business/Products/MeUp/Business decisions.md` and the relevant product notes; approved wording is not evidence of implemented licensing.
+- Keep roadmaps, design explorations, pricing, commercial strategy, launch plans, future proposals, OAuth/Store procedures, owner checkpoints, and raw Store exports outside Git in the owner's Obsidian product notes under `40_Business/Products/HoldMyTimezone/`, with shared MeUp decisions in `40_Business/Products/MeUp/`. Before publication or Store-listing work, read `40_Business/Products/MeUp/Business decisions.md` and the relevant product notes; approved wording is not evidence of implemented licensing.
 - Keep shipped assets, real screenshots, provenance, current public policies and terms, licenses, attribution, build/contributor guidance, and files required by code or CI in the repository. Split mixed public/private documents.
 
 ## Distribution and delivery
@@ -51,8 +51,8 @@ Authorized checks, when relevant:
 
 ```powershell
 git status
-dotnet restore .\WorkTrail\WorkTrail.csproj
-dotnet build .\WorkTrail\WorkTrail.csproj -c Debug-Unpackaged -p:Platform=x64 -p:GenerateAppxPackageOnBuild=false -p:AppxPackageSigningEnabled=false
+dotnet restore .\HoldMyTimezone\HoldMyTimezone.csproj
+dotnet build .\HoldMyTimezone\HoldMyTimezone.csproj -c Debug-Unpackaged -p:Platform=x64 -p:GenerateAppxPackageOnBuild=false -p:AppxPackageSigningEnabled=false
 ```
 
 ## Engineering invariants
@@ -60,8 +60,8 @@ dotnet build .\WorkTrail\WorkTrail.csproj -c Debug-Unpackaged -p:Platform=x64 -p
 - Do not add or retain backward-compatibility layers for superseded filenames, paths, settings, or APIs unless explicitly requested. Replace obsolete paths, adapters, and fallbacks.
 - This repository is in beta. Open activity databases on a best-effort basis: do not reject them because of schema versions, exact table definitions, columns, indexes, or additional schema objects. Create missing database objects without replacing existing data. Do not add version-specific compatibility layers or reset stored history to bypass an opening failure.
 - Report actual persistence, interop, startup, and unexpected application failures in a durable local log and a visible error dialog. Database failure reporting must work before the main window exists. Do not silently ignore errors or pretend an operation succeeded.
-- Keep WinUI views/code-behind and renderers passive: they collect input, bind/render DTOs, and invoke `IWorkTrailApplication`. They must not construct infrastructure services or perform I/O, process, registry, environment, HTTP, hook, or persistence work.
-- Put application behavior, persistence, OS interop, environment access, HTTP, retention, and startup behind `WorkTrail.Core` application services. Serialize persistence mutations in the application layer.
+- Keep WinUI views/code-behind and renderers passive: they collect input, bind/render DTOs, and invoke `IHoldMyTimezoneApplication`. They must not construct infrastructure services or perform I/O, process, registry, environment, HTTP, hook, or persistence work.
+- Put application behavior, persistence, OS interop, environment access, HTTP, retention, and startup behind `HoldMyTimezone.Core` application services. Serialize persistence mutations in the application layer.
 - Do not create a second widget runtime. Use the hashed-installation mutex and same-user versioned named-pipe protocol through the shared facade.
 - Use the environment-variable secret flow. Never put secrets in CLI arguments, settings, history, logs, IPC diagnostics, or tests.
 - Start first-party C# files with `// SPDX-License-Identifier: MIT`; preserve notices in generated and third-party files. Add XML documentation to public/protected methods and short comments for critical I/O, OS/process interop, external calls, and non-obvious failure behavior.
@@ -69,7 +69,7 @@ dotnet build .\WorkTrail\WorkTrail.csproj -c Debug-Unpackaged -p:Platform=x64 -p
 
 ## Repository map and records
 
-- `WorkTrail/`: Windows-first WinUI 3 app (`net10.0-windows10.0.19041.0`, x64/ARM64).
+- `HoldMyTimezone/`: Windows-first WinUI 3 app (`net10.0-windows10.0.19041.0`, x64/ARM64).
 - `scripts/`: repository utilities. `.github/`: governance, workflows, and tasks.
 - Keep `.github/tasks/todo.md` limited to unfinished outcomes and acceptance conditions. Consolidate duplicate checks; remove completed items, stale installed-version claims, run transcripts, and repeated authorization rules.
 - Do not create `story`, `history`, `validation.md` or completed-task archives. Keep only the latest delivery's minimal verification metadata under ignored `artifacts/`; replace it on the next delivery. Do not repeat PR numbers, CI run transcripts or past test results in product documentation. Keep `.github/tasks/lessons.md` limited to reusable failure mechanisms that add to these rules. Preserve dependency provenance and first-import scan evidence while the unchanged dependency is in use.
@@ -80,5 +80,5 @@ dotnet build .\WorkTrail\WorkTrail.csproj -c Debug-Unpackaged -p:Platform=x64 -p
 ## Licensing
 
 - Project-authored code and documentation use the canonical MIT License in `LICENSE` unless a file says otherwise; do not add commercial-use or distribution restrictions.
-- The WorkTrail name, logos, icons, and project-authored brand art are outside the MIT grant; follow `TRADEMARKS.md` and asset provenance records.
+- The HoldMyTimezone name, logos, icons, and project-authored brand art are outside the MIT grant; follow `TRADEMARKS.md` and asset provenance records.
 - Preserve third-party licenses and attribution in `THIRD_PARTY_NOTICES.md` and adjacent notices.

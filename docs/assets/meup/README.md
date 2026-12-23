@@ -1,6 +1,6 @@
 # MeUp visual style
 
-AgentInbox, PromptMeUp, and WorkTrail share one presentation style. Each app keeps its own name and icon. The family artwork connects the products without replacing their individual identities.
+AgentInbox, PromptMeUp, and HoldMyTimezone share one presentation style. Each app keeps its own name and icon. The family artwork connects the products without replacing their individual identities.
 
 ## Use the same structure
 
@@ -20,13 +20,13 @@ Use an ink navy background (`#101526`), warm ivory objects, fine connecting line
 | --- | --- | --- |
 | AgentInbox | Mint `#71DEB7` | Inboxes and calendars connected to one conversation |
 | PromptMeUp | Amber `#F6C453` | A request, a command, and the choice to run it |
-| WorkTrail | Lilac `#AF9BFF` | Time zones, availability, and desktop time widgets |
+| HoldMyTimezone | Lilac `#AF9BFF` | Time zones, availability, and desktop time widgets |
 
 This repository uses Lilac `#AF9BFF`. These colors describe documentation artwork, not a change to the app's interface theme.
 
 ## Asset and provenance
 
-- File: `worktrail-family-v1.png`.
+- File: `holdmytimezone-family-v1.png`.
 - Created: September 20, 2026, with the built-in image generation tool.
 - Format: PNG, 2172 × 724 pixels, 3:1 landscape.
 - Purpose: conceptual product illustration in the README's MeUp family section. It is not a screenshot, logo, or replacement app icon.
@@ -42,7 +42,7 @@ Use case: stylized-concept. Create one landscape 3:1 editorial product illustrat
 
 ## Footer mark
 
-- File: `worktrail-mark-v1.png`.
+- File: `holdmytimezone-mark-v1.png`.
 - Created: September 21, 2026, with the built-in image generation tool.
 - Format: transparent PNG, 1254 × 1254 pixels.
 - Purpose: compact README footer branding. It is not a replacement app icon, product logo, or screenshot.

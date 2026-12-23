@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -22,18 +22,18 @@ obj/
 artifacts/
 .vs/
 out/
-WorkTrail/AppPackages/
+HoldMyTimezone/AppPackages/
 
 # Local activity data, screenshots, and developer configuration
 data/
-!/WorkTrail.Core/Data/
-/WorkTrail.Core/Data/*
-!/WorkTrail.Core/Data/ui-automation-names.json
-!/WorkTrail.Core/Data/sky-catalog.json
-!/WorkTrail.Core/Data/sky-palette.json
-!/WorkTrail.Core/Data/important-dates.json
-!/WorkTrail.Core/Data/celestial-calendar.json
-!/WorkTrail.Core/Data/screenshot-capture-rules.json
+!/HoldMyTimezone.Core/Data/
+/HoldMyTimezone.Core/Data/*
+!/HoldMyTimezone.Core/Data/ui-automation-names.json
+!/HoldMyTimezone.Core/Data/sky-catalog.json
+!/HoldMyTimezone.Core/Data/sky-palette.json
+!/HoldMyTimezone.Core/Data/important-dates.json
+!/HoldMyTimezone.Core/Data/celestial-calendar.json
+!/HoldMyTimezone.Core/Data/screenshot-capture-rules.json
 /screenshots/
 .env
 .env.*
@@ -44,7 +44,7 @@ appsettings.local.json
 *.user
 *.suo
 *.cache
-WorkTrail/BuildInfo.json
+HoldMyTimezone/BuildInfo.json
 
 # OS and editor noise
 Thumbs.db

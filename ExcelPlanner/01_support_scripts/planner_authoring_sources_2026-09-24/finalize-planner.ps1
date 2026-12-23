@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -88,7 +88,7 @@ in $($d.Result)
   $sh=$book.Worksheets.Item($s);$sh.Range('J:X').EntireColumn.Hidden=$true
   $ps=$sh.PageSetup;$ps.PaperSize=9;$ps.Orientation=2;$ps.PrintGridlines=$false;$ps.PrintHeadings=$false
   $ps.LeftMargin=$excel.InchesToPoints(0.18);$ps.RightMargin=$excel.InchesToPoints(0.18);$ps.TopMargin=$excel.InchesToPoints(0.18);$ps.BottomMargin=$excel.InchesToPoints(0.22);$ps.HeaderMargin=$excel.InchesToPoints(0.05);$ps.FooterMargin=$excel.InchesToPoints(0.08)
-  $ps.CenterHorizontally=$true;$ps.RightFooter='&"Arial"&8&P / &N';$ps.LeftFooter='&"Arial"&8WorkTrail · Planner indipendente'
+  $ps.CenterHorizontally=$true;$ps.RightFooter='&"Arial"&8&P / &N';$ps.LeftFooter='&"Arial"&8HoldMyTimezone · Planner indipendente'
   if($s -eq 'Planner'){$ps.PrintArea='$A$1:$H$42';$ps.Zoom=$false;$ps.FitToPagesWide=1;$ps.FitToPagesTall=1}
   else{$ps.PrintArea='$A$1:$H$66';$ps.PrintTitleRows='$1:$16';$ps.Zoom=84;$sh.ResetAllPageBreaks();$null=$sh.HPageBreaks.Add($sh.Range('A41'))}
   $sh.Range('B13:H13').ShrinkToFit=$true

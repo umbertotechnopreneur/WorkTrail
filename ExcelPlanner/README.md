@@ -1,8 +1,8 @@
-# WorkTrail Excel Planner
+# HoldMyTimezone Excel Planner
 
 Compare local working hours across seven cities, including availability margins, holidays and personal exceptions.
 
-This folder contains the standalone Excel prototype, its six CSV datasets and its authoring scripts. It is not integrated with the WorkTrail application or its build.
+This folder contains the standalone Excel prototype, its six CSV datasets and its authoring scripts. It is not integrated with the HoldMyTimezone application or its build.
 
 ## Start
 
