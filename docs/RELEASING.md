@@ -7,7 +7,7 @@ task requiring an explicit owner request.
 
 ## Build the approved source version
 
-The `release packages` workflow reads `semVer` from `WorkTrail/build-version.json`.
+The `release packages` workflow reads `semVer` from `HoldMyTimezone/build-version.json`.
 The value must be `X.Y.Z`, with major `1..65534` and minor/patch `0..65534`, without
 leading zeros or prerelease suffixes. The source commit must be reachable from `main`.
 
@@ -28,22 +28,22 @@ No signing credentials or development certificates are exported.
 
 ## Archive contents
 
-Each `WorkTrail-<version>-<platform>-portable-unsigned.zip` contains:
+Each `HoldMyTimezone-<version>-<platform>-portable-unsigned.zip` contains:
 
-- `WorkTrail.exe`, its libraries and resource directories;
+- `HoldMyTimezone.exe`, its libraries and resource directories;
 - the bundled .NET and Windows App SDK runtimes for that architecture;
 - build/release metadata, license and trademark notices, and payload checksums.
 
 The archive writer rejects missing runtimes, version/architecture mismatches and
 existing output directories. An adjacent `.zip.sha256` verifies the archive.
 
-Extract the entire ZIP and run `WorkTrail.exe`. Keep its DLLs, resources and
+Extract the entire ZIP and run `HoldMyTimezone.exe`. Keep its DLLs, resources and
 subfolders together. Portable deployment does not require MSIX registration,
 certificate import, a separate runtime installer or administrator access.
 Unsigned executables may trigger Windows security prompts.
 
 Portable describes deployment, not where preferences are stored: application data
-stays under `%LOCALAPPDATA%\WorkTrail`. The ZIP does not register an execution alias;
+stays under `%LOCALAPPDATA%\HoldMyTimezone`. The ZIP does not register an execution alias;
 run the extracted executable directly for CLI commands such as `--version`.
 
 ## Validate before publication
@@ -55,7 +55,7 @@ execution. Publish a reviewed draft only after an explicit owner request.
 
 ## Local portable preparation and cleanup
 
-When explicitly requested, use `WorkTrail.ps1 -Action PublishUnpackaged` and
+When explicitly requested, use `HoldMyTimezone.ps1 -Action PublishUnpackaged` and
 `New-PortableReleaseArchive.ps1` with the same approved version and target
 architecture. A normal Debug compile uses `Debug-Unpackaged`. Do not use the MSIX
 installer helpers for GitHub release preparation.

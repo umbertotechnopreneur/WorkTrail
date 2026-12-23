@@ -1,7 +1,7 @@
 @REM VBWR B
 @REM
-@REM Project: WorkTrail
-@REM Repository: https://github.com/umbertotechnopreneur/WorkTrail
+@REM Project: HoldMyTimezone
+@REM Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 @REM Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 @REM
 @REM VibeWare: Human intent, AI execution, and plenty of tokens

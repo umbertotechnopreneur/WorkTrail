@@ -1,8 +1,8 @@
 #requires -Version 7.0
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -19,7 +19,7 @@
 
 <#
 .SYNOPSIS
-Builds one signed or explicitly unsigned WorkTrail MSIX package.
+Builds one signed or explicitly unsigned HoldMyTimezone MSIX package.
 
 .DESCRIPTION
 Uses the shared MeUp packaging contract without sharing implementation files:
@@ -56,7 +56,7 @@ if ($Unsigned -and -not [string]::IsNullOrWhiteSpace($CertificateThumbprint)) {
 }
 
 if (-not $Unsigned -and [string]::IsNullOrWhiteSpace($CertificateThumbprint)) {
-    throw 'Signed MSIX packaging requires CertificateThumbprint. It must identify a certificate whose Subject matches WorkTrail\Package.appxmanifest.'
+    throw 'Signed MSIX packaging requires CertificateThumbprint. It must identify a certificate whose Subject matches HoldMyTimezone\Package.appxmanifest.'
 }
 
 $repositoryRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -69,7 +69,7 @@ $arguments = @(
     '-NoProfile',
     '-NonInteractive',
     '-File',
-    (Join-Path $PSScriptRoot 'WorkTrail.ps1'),
+    (Join-Path $PSScriptRoot 'HoldMyTimezone.ps1'),
     '-Action',
     'PackageMsix',
     '-Platform',

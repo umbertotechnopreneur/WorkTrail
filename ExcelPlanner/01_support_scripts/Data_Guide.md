@@ -15,7 +15,7 @@ The six CSV files use UTF-8 with BOM, `;` separators, dot decimals and ISO dates
 
 ## Cities and daylight saving time
 
-The canonical source is the read-only `WorkTrail/Assets/WorldClocks/world-clocks.sqlite3` catalog. The code matches `city.id` exactly. The displayed city name and selected time zone are independent; changing the name does not change the time zone.
+The canonical source is the read-only `HoldMyTimezone/Assets/WorldClocks/world-clocks.sqlite3` catalog. The code matches `city.id` exactly. The displayed city name and selected time zone are independent; changing the name does not change the time zone.
 
 City data comes from [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as recorded in the database. The export preserves the source fields and adds latitude, longitude and country. Database SHA-256: `43549bdecff714e9a2b4995b5e0337a6046f440a91485a1035b2de2a7d242670`.
 

@@ -1,7 +1,7 @@
 /* VBWR B
  *
- * Project: WorkTrail
- * Repository: https://github.com/umbertotechnopreneur/WorkTrail
+ * Project: HoldMyTimezone
+ * Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * VibeWare: Human intent, AI execution, and plenty of tokens
@@ -95,7 +95,7 @@ function section(row, value) {
   };
 }
 
-line(2, 'WORKTRAIL', { bold: true, color: colors.teal });
+line(2, 'HOLDMYTIMEZONE', { bold: true, color: colors.teal });
 line(3, 'Pianifica tra fusi orari', { bold: true, size: 20 });
 line(4, 'Guida rapida. Questa pagina è informativa, senza campi da compilare.');
 

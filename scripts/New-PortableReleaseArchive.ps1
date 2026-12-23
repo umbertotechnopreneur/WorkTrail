@@ -1,8 +1,8 @@
 #requires -Version 7.0
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -88,10 +88,10 @@ foreach ($name in $generatedNames) {
     }
 }
 foreach ($requiredFile in @(
-    'WorkTrail.exe', 'WorkTrail.dll', 'WorkTrail.deps.json', 'WorkTrail.runtimeconfig.json', 'BuildInfo.json',
+    'HoldMyTimezone.exe', 'HoldMyTimezone.dll', 'HoldMyTimezone.deps.json', 'HoldMyTimezone.runtimeconfig.json', 'BuildInfo.json',
     'hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll', 'System.Private.CoreLib.dll',
     'Microsoft.ui.xaml.dll', 'Microsoft.WindowsAppRuntime.dll', 'Microsoft.Windows.ApplicationModel.Resources.dll',
-    'WorkTrail.pri'
+    'HoldMyTimezone.pri'
 )) {
     $requiredPath = Join-Path $publishRoot $requiredFile
     if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf) -or (Get-Item -LiteralPath $requiredPath).Length -eq 0) {
@@ -113,7 +113,7 @@ if ($buildInfo.semVer -cne $Version -or $buildInfo.packageVersion -cne "$Version
     $buildInfo.gitCommit -cnotmatch '^[0-9a-f]{40}$' -or $buildInfo.gitDirty -isnot [bool]) {
     throw 'Portable build information does not match the release version, platform, configuration, or source commit.'
 }
-$runtimeConfig = Get-Content -LiteralPath (Join-Path $publishRoot 'WorkTrail.runtimeconfig.json') -Raw | ConvertFrom-Json -AsHashtable
+$runtimeConfig = Get-Content -LiteralPath (Join-Path $publishRoot 'HoldMyTimezone.runtimeconfig.json') -Raw | ConvertFrom-Json -AsHashtable
 $runtimeOptions = $runtimeConfig.runtimeOptions
 if ($null -eq $runtimeOptions -or $runtimeOptions.ContainsKey('framework') -or $runtimeOptions.ContainsKey('frameworks') -or
     -not $runtimeOptions.ContainsKey('includedFrameworks') -or
@@ -162,11 +162,11 @@ function Assert-PortableArchitecture {
 }
 
 #endregion
-foreach ($binary in @('WorkTrail.exe', 'hostfxr.dll', 'coreclr.dll')) {
+foreach ($binary in @('HoldMyTimezone.exe', 'hostfxr.dll', 'coreclr.dll')) {
     Assert-PortableArchitecture -FileName $binary
 }
 
-$archiveName = "WorkTrail-$Version-$Platform-portable-unsigned.zip"
+$archiveName = "HoldMyTimezone-$Version-$Platform-portable-unsigned.zip"
 $zipPath = Join-Path $outputRoot $archiveName
 $utf8 = [Text.UTF8Encoding]::new($false)
 $hashLines = [Collections.Generic.List[string]]::new()
@@ -179,14 +179,14 @@ $release = [ordered]@{
     runtimeIdentifier = $buildInfo.runtimeIdentifier
     configuration = $buildInfo.configuration
     signing = 'unsigned'
-    entryPoint = 'WorkTrail.exe'
+    entryPoint = 'HoldMyTimezone.exe'
     gitCommit = $buildInfo.gitCommit
     gitDirty = $buildInfo.gitDirty
 }
 $instructions = @"
-WorkTrail $Version - $Platform - PORTABLE UNSIGNED BUILD
+HoldMyTimezone $Version - $Platform - PORTABLE UNSIGNED BUILD
 
-Extract the entire ZIP into a folder and run WorkTrail.exe from that folder.
+Extract the entire ZIP into a folder and run HoldMyTimezone.exe from that folder.
 Keep all DLLs, resources, and subfolders beside the executable; do not copy only the EXE.
 Use the archive matching your Windows architecture ($Platform).
 Basic startup needs no MSIX installation, administrator access, or certificate import.
@@ -198,8 +198,8 @@ The .NET and Windows App SDK runtimes are included.
 
 Portable describes application deployment, not a portable user profile.
 Settings, screenshots, history, and other application data use the normal LocalAppData
-storage (or the data location already configured in WorkTrail), outside this folder.
-Close WorkTrail before moving or deleting the extracted folder. Deleting it does not
+storage (or the data location already configured in HoldMyTimezone), outside this folder.
+Close HoldMyTimezone before moving or deleting the extracted folder. Deleting it does not
 delete application data. Startup integration remains an explicit application setting.
 
 Source commit: $($buildInfo.gitCommit)

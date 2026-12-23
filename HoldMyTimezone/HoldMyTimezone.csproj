@@ -1,0 +1,158 @@
+<!-- VBWR B
+
+  Project: HoldMyTimezone
+  Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
+  Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
+
+  VibeWare: Human intent, AI execution, and plenty of tokens
+  Manifesto: https://umbertogiacobbi.biz/vibeware/manifesto
+
+  Modified with AI: OpenAI Codex; added this header on 2026-10-10.
+  Human guidance: Umberto Giacobbi; requested VibeWare branding.
+
+  Copyright (c) 2026 Umberto Giacobbi
+  License: MIT - see LICENSE
+  SPDX-License-Identifier: MIT
+
+VBWR E -->
+
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>HoldMyTimezone</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\HoldMyTimezoneIcon.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <PublishProfile>win-$(Platform).pubxml</PublishProfile>
+    <UseWinUI>true</UseWinUI>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <WinUISDKReferences>false</WinUISDKReferences>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!--
+      The same sources ship in two distinct deployment modes. The unpackaged
+      configurations compile the bootstrapper path before WinUI is activated;
+      MSIX configurations retain package-identity deployment initialization.
+    -->
+    <Configurations>Debug;Release;Debug-Unpackaged;Release-Unpackaged</Configurations>
+    <HoldMyTimezoneDistributionMode Condition="'$(HoldMyTimezoneDistributionMode)' == '' and ('$(Configuration)' == 'Debug-Unpackaged' or '$(Configuration)' == 'Release-Unpackaged')">Unpackaged</HoldMyTimezoneDistributionMode>
+    <HoldMyTimezoneDistributionMode Condition="'$(HoldMyTimezoneDistributionMode)' == ''">MSIX</HoldMyTimezoneDistributionMode>
+    <WindowsPackageType Condition="'$(HoldMyTimezoneDistributionMode)' == 'Unpackaged'">None</WindowsPackageType>
+    <WindowsPackageType Condition="'$(HoldMyTimezoneDistributionMode)' == 'MSIX'">MSIX</WindowsPackageType>
+    <HoldMyTimezoneGeneratedMetadataPath>$(MSBuildProjectDirectory)\..\artifacts\build-metadata\$(Configuration)\$(Platform)\$(RuntimeIdentifier)</HoldMyTimezoneGeneratedMetadataPath>
+    <HoldMyTimezoneVersionStatePath>$(MSBuildProjectDirectory)\..\artifacts\build-state\build-version.json</HoldMyTimezoneVersionStatePath>
+    <HoldMyTimezoneBuildInfoPath>$(HoldMyTimezoneGeneratedMetadataPath)\BuildInfo.json</HoldMyTimezoneBuildInfoPath>
+    <HoldMyTimezoneManifestOutputPath>$(HoldMyTimezoneGeneratedMetadataPath)\Package.appxmanifest</HoldMyTimezoneManifestOutputPath>
+    <HoldMyTimezoneReleaseMetadataPath Condition="'$(HoldMyTimezoneReleaseVersion)' != ''">$(MSBuildProjectDirectory)\..\artifacts\build-metadata\release\$(HoldMyTimezoneReleaseVersion)\$(Platform)</HoldMyTimezoneReleaseMetadataPath>
+    <HoldMyTimezoneBuildInfoPath Condition="'$(HoldMyTimezoneReleaseVersion)' != ''">$(HoldMyTimezoneReleaseMetadataPath)\BuildInfo.json</HoldMyTimezoneBuildInfoPath>
+    <HoldMyTimezoneManifestOutputPath Condition="'$(HoldMyTimezoneReleaseVersion)' != ''">$(HoldMyTimezoneReleaseMetadataPath)\Package.appxmanifest</HoldMyTimezoneManifestOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(WindowsPackageType)' == 'MSIX'">
+    <AppxManifest Include="$(HoldMyTimezoneManifestOutputPath)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\Languages\*.svg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\SplashScreen.scale-200.png" />
+    <Content Include="Assets\LockScreenLogo.scale-200.png" />
+    <Content Include="Assets\Square150x150Logo.scale-200.png" />
+    <Content Include="Assets\Square44x44Logo.scale-200.png" />
+    <Content Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png" />
+    <Content Include="Assets\StoreLogo.png" />
+    <Content Include="Assets\Wide310x150Logo.scale-200.png" />
+    <Content Include="Assets\HoldMyTimezoneAboutHeroTrailV1.png;Assets\HoldMyTimezoneSplashScreen*.png;Assets\HoldMyTimezoneSquare150Logo*.png;Assets\HoldMyTimezoneSquare44Logo*.png;Assets\HoldMyTimezoneStoreLogo*.png;Assets\HoldMyTimezoneWide310x150Logo*.png" />
+    <Content Include="Assets\HoldMyTimezoneIcon.ico" />
+    <Content Include="Assets\Launcher\*.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Assets\Celestial\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Assets\WorldClocks\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Update="Assets\HoldMyTimezoneAboutHeroTrailV1.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Assets\VibeWareLogo.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="$(HoldMyTimezoneBuildInfoPath)" Link="BuildInfo.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="GenerateHoldMyTimezoneBuildInformation" BeforeTargets="PrepareForBuild">
+    <!-- Environment transport keeps the release version out of shell interpolation. -->
+    <Exec EnvironmentVariables="HOLDMYTIMEZONE_RELEASE_VERSION=$(HoldMyTimezoneReleaseVersion)" Command="pwsh -NoProfile -NonInteractive -File &quot;$(MSBuildProjectDirectory)\..\scripts\HoldMyTimezone.ps1&quot; -Action BuildInfo -VersionStatePath &quot;$(HoldMyTimezoneVersionStatePath)&quot; -OutputPath &quot;$(HoldMyTimezoneBuildInfoPath)&quot; -PackageManifestPath &quot;$(MSBuildProjectDirectory)\Package.appxmanifest&quot; -PackageManifestOutputPath &quot;$(HoldMyTimezoneManifestOutputPath)&quot; -Configuration &quot;$(Configuration)&quot; -Platform &quot;$(Platform)&quot; -RuntimeIdentifier &quot;$(RuntimeIdentifier)&quot;" />
+  </Target>
+
+  <ItemGroup>
+    <Manifest Include="$(ApplicationManifest)" />
+  </ItemGroup>
+
+  <!--
+    Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
+    Tools extension to be activated for this project even if the Windows App SDK Nuget
+    package has not yet been restored.
+  -->
+  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <ProjectCapability Include="Msix" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
+    <PackageReference Include="Serilog.Extensions.Logging" Version="11.0.0" />
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2" />
+    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+    <PackageReference Include="Sentry.Extensions.Logging" Version="6.13.0" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+  </ItemGroup>
+
+  <!--
+    Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
+    Explorer "Package and Publish" context menu entry to be enabled for this project even if
+    the Windows App SDK Nuget package has not yet been restored.
+  -->
+  <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
+  </PropertyGroup>
+
+  <!-- Publish Properties -->
+  <PropertyGroup>
+    <!-- ReadyToRun currently produces an unpackaged .NET 10 client whose Windows App SDK
+         auto-initializer cannot resolve System.Environment. Keep it disabled until that
+         toolchain combination is validated on every supported architecture. -->
+    <PublishReadyToRun>False</PublishReadyToRun>
+    <!-- WinUI, the runtime IPC catalog, and persisted settings use runtime JSON type discovery.
+         Keep trimming disabled until those contracts are fully source-generated; a trimmed
+         Release-Unpackaged client otherwise terminates before the main window is created. -->
+    <PublishTrimmed>False</PublishTrimmed>
+    <DebugSymbols Condition="'$(GenerateAppxPackageOnBuild)' == 'true'">False</DebugSymbols>
+    <DebugType Condition="'$(GenerateAppxPackageOnBuild)' == 'true'">none</DebugType>
+    <AppxSymbolPackageEnabled Condition="'$(GenerateAppxPackageOnBuild)' == 'true'">False</AppxSymbolPackageEnabled>
+  </PropertyGroup>
+
+  <Target Name="RemoveSideloadSymbolPayload" BeforeTargets="_EnsurePdbCmfExeFullPath" Condition="'$(GenerateAppxPackageOnBuild)' == 'true' and '$(AppxSymbolPackageEnabled)' != 'true'">
+    <ItemGroup>
+      <PDBPayload Remove="@(PDBPayload)" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HoldMyTimezone.Core\HoldMyTimezone.Core.csproj" />
+    <ProjectReference Include="..\HoldMyTimezone.Presentation\HoldMyTimezone.Presentation.csproj" />
+  </ItemGroup>
+
+</Project>

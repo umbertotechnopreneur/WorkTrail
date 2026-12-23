@@ -1,17 +1,17 @@
 {
-  "product": "WorkTrail",
+  "product": "HoldMyTimezone",
   "concept": "Recall Timeline",
-  "status": "selected direction, WorkTrail social preview added; legacy banner outputs retained pending configuration migration",
+  "status": "selected direction, HoldMyTimezone social preview added; legacy banner outputs retained pending configuration migration",
   "format": "PNG truecolor RGBA, 8 bits per channel; generated outputs embed an sRGB profile",
   "social_preview": {
-    "file": "output/worktrail-social-preview-github-1280x640.png",
+    "file": "output/holdmytimezone-social-preview-github-1280x640.png",
     "classification": "Illustrative promotional artwork generated with Codex ImageGen; not a product screenshot or UI depiction.",
     "source": "Approved ImageGen artifact retained outside the repository.",
     "derivative": "Size-only high-quality resize from 1774 x 887 to 1280 x 640; no text or compositing."
   },
   "outputs": [
     {
-      "file": "output/worktrail-recall-timeline-art-theme-dark-master-3840x1280.png",
+      "file": "output/holdmytimezone-recall-timeline-art-theme-dark-master-3840x1280.png",
       "width": 3840,
       "height": 1280,
       "bit_depth": 8,
@@ -19,7 +19,7 @@
       "sha256": "d0bafb1db95279f1cd1788399e5f2a40ae78d5ff4f697f1a65a72e34b3798383"
     },
     {
-      "file": "output/worktrail-recall-timeline-art-theme-light-master-3840x1280.png",
+      "file": "output/holdmytimezone-recall-timeline-art-theme-light-master-3840x1280.png",
       "width": 3840,
       "height": 1280,
       "bit_depth": 8,
@@ -27,7 +27,7 @@
       "sha256": "5cf3e6e4a300bd8e7d90ab7a2a878f9d3a698e840219b1f84dd887098aa4bf84"
     },
     {
-      "file": "output/worktrail-recall-timeline-banner-theme-dark-master-3840x1280.png",
+      "file": "output/holdmytimezone-recall-timeline-banner-theme-dark-master-3840x1280.png",
       "width": 3840,
       "height": 1280,
       "bit_depth": 8,
@@ -35,7 +35,7 @@
       "sha256": "a7ba481d45588c5dd19322e600ad9f3094fb38b11636d320d6854c09476b2d09"
     },
     {
-      "file": "output/worktrail-recall-timeline-banner-theme-dark-readme-2400x800.png",
+      "file": "output/holdmytimezone-recall-timeline-banner-theme-dark-readme-2400x800.png",
       "width": 2400,
       "height": 800,
       "bit_depth": 8,
@@ -43,7 +43,7 @@
       "sha256": "a5a8f2181f7552be05f9e24182e6e994e253e510f075e001165ceda565bde426"
     },
     {
-      "file": "output/worktrail-social-preview-github-1280x640.png",
+      "file": "output/holdmytimezone-social-preview-github-1280x640.png",
       "width": 1280,
       "height": 640,
       "bit_depth": 8,
@@ -51,7 +51,7 @@
       "sha256": "6ab2efca0ae6d78cff2221e0a697165aa0702e6e25c8afc54891bb5da73de647"
     },
     {
-      "file": "output/worktrail-recall-timeline-banner-theme-light-master-3840x1280.png",
+      "file": "output/holdmytimezone-recall-timeline-banner-theme-light-master-3840x1280.png",
       "width": 3840,
       "height": 1280,
       "bit_depth": 8,
@@ -59,7 +59,7 @@
       "sha256": "5c287c45dc452702303214f9ff4e6448b432d7bfc726bd57dfd5141957c60428"
     },
     {
-      "file": "output/worktrail-recall-timeline-banner-theme-light-readme-2400x800.png",
+      "file": "output/holdmytimezone-recall-timeline-banner-theme-light-readme-2400x800.png",
       "width": 2400,
       "height": 800,
       "bit_depth": 8,
@@ -67,7 +67,7 @@
       "sha256": "f90ac024483b47ab0d8b38c2ee6507cc1b38384713a4f75e07e36099f3231c5e"
     },
     {
-      "file": "output/worktrail-recall-timeline-mark-theme-dark-1024x1024.png",
+      "file": "output/holdmytimezone-recall-timeline-mark-theme-dark-1024x1024.png",
       "width": 1024,
       "height": 1024,
       "bit_depth": 8,
@@ -75,7 +75,7 @@
       "sha256": "4248f3ae5be96f850dda6b898f4b2b0b55e7aadc46e555d00926be562dc180e1"
     },
     {
-      "file": "output/worktrail-recall-timeline-mark-theme-light-1024x1024.png",
+      "file": "output/holdmytimezone-recall-timeline-mark-theme-light-1024x1024.png",
       "width": 1024,
       "height": 1024,
       "bit_depth": 8,
@@ -83,7 +83,7 @@
       "sha256": "27f7614881729830b09154877c0296b2b43f759632b216eab9cdfa803b4c2d51"
     },
     {
-      "file": "output/worktrail-recall-timeline-theme-pair-preview-2400x1600.png",
+      "file": "output/holdmytimezone-recall-timeline-theme-pair-preview-2400x1600.png",
       "width": 2400,
       "height": 1600,
       "bit_depth": 8,

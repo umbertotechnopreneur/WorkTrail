@@ -2,13 +2,13 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "WorkTrail (Unpackaged x64)",
+      "name": "HoldMyTimezone (Unpackaged x64)",
       "type": "coreclr",
       "request": "launch",
-      "preLaunchTask": "build WorkTrail (Unpackaged x64)",
-      "program": "${workspaceFolder}\\WorkTrail\\bin\\x64\\Debug-Unpackaged\\net10.0-windows10.0.19041.0\\win-x64\\WorkTrail.exe",
+      "preLaunchTask": "build HoldMyTimezone (Unpackaged x64)",
+      "program": "${workspaceFolder}\\HoldMyTimezone\\bin\\x64\\Debug-Unpackaged\\net10.0-windows10.0.19041.0\\win-x64\\HoldMyTimezone.exe",
       "args": [],
-      "cwd": "${workspaceFolder}\\WorkTrail",
+      "cwd": "${workspaceFolder}\\HoldMyTimezone",
       "stopAtEntry": false,
       "console": "internalConsole"
     }

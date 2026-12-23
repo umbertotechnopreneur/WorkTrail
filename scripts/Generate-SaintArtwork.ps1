@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -18,8 +18,8 @@
 
 # Generates symbolic saint-calendar artwork from stable event keys. Run on Windows.
 param(
-    [string]$DataPath = (Join-Path $PSScriptRoot '../WorkTrail.Core/Data/celestial-calendar.json'),
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot '../WorkTrail/Assets/Celestial/Artwork')
+    [string]$DataPath = (Join-Path $PSScriptRoot '../HoldMyTimezone.Core/Data/celestial-calendar.json'),
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot '../HoldMyTimezone/Assets/Celestial/Artwork')
 )
 
 #region Initialization

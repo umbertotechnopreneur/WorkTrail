@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -52,7 +52,7 @@ QUERY = '''SELECT DISTINCT ?saint ?name ?dayLabel ?religionLabel WHERE {
 
 def download_json(url):
     request = urllib.request.Request(url, headers={
-        'User-Agent': 'WorkTrail-Planner-Prototype/1.0 (local calendar preparation)',
+        'User-Agent': 'HoldMyTimezone-Planner-Prototype/1.0 (local calendar preparation)',
         'Accept': 'application/sparql-results+json, application/json',
     })
     with urllib.request.urlopen(request, timeout=45) as response:

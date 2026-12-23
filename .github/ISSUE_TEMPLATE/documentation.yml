@@ -1,7 +1,7 @@
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -27,7 +27,7 @@ body:
     id: location
     attributes:
       label: Document or section
-      placeholder: README.md — Get WorkTrail
+      placeholder: README.md — Get HoldMyTimezone
     validations:
       required: true
 

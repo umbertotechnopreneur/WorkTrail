@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 # VBWR B
 #
-# Project: WorkTrail
-# Repository: https://github.com/umbertotechnopreneur/WorkTrail
+# Project: HoldMyTimezone
+# Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
 # Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
 #
 # VibeWare: Human intent, AI execution, and plenty of tokens
@@ -33,7 +33,7 @@ import urllib.request
 ROOT = Path(__file__).resolve().parent
 RAW = ROOT / "raw"
 ENDPOINT = "https://query.wikidata.org/sparql"
-AGENT = "WorkTrailSaintsDataset/1.0 (one-off informational open-data extraction)"
+AGENT = "HoldMyTimezoneSaintsDataset/1.0 (one-off informational open-data extraction)"
 REPOSITORY = "Liturgical-Calendar/LiturgicalCalendarAPI"
 COMMIT = "1bb2b7c503a701a9713b2f881795afe46044af3b"
 DATA_PREFIX = "jsondata/sourcedata/rite/roman/"

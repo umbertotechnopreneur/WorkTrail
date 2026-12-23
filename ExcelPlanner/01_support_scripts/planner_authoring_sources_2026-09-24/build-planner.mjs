@@ -1,7 +1,7 @@
 /* VBWR B
  *
- * Project: WorkTrail
- * Repository: https://github.com/umbertotechnopreneur/WorkTrail
+ * Project: HoldMyTimezone
+ * Repository: https://github.com/umbertotechnopreneur/HoldMyTimezone
  * Creator: Umberto Giacobbi | https://umbertogiacobbi.biz
  *
  * VibeWare: Human intent, AI execution, and plenty of tokens
@@ -208,7 +208,7 @@ values(f,'A5:D5',[['Code','City','WindowsId','IanaId']]);header(f,'A5:D5');value
 values(f,'J5:M5',[['Code','FromUtc','UntilUtc','OffsetHours']]);header(f,'J5:M5');
 const pEnd=5+data.periods.length;values(f,`J6:M${pEnd}`,data.periods.map(p=>[p.key,serial(p.from),serial(p.until),p.offset]));f.getRange(`K6:L${pEnd}`).setNumberFormat('dd/mm/yyyy hh:mm');f.getRange(`M6:M${pEnd}`).setNumberFormat('+0.##;-0.##;0');
 f.tables.add(`J5:M${pEnd}`,true,'ZonePeriods');
-merge(f,`A${zEnd+3}:H${zEnd+3}`,'Catalogo: WorldClocks di WorkTrail, dati GeoNames CC BY 4.0. I periodi sono derivati da TimeZoneInfo; non editare i dati importati qui.');
+merge(f,`A${zEnd+3}:H${zEnd+3}`,'Catalogo: WorldClocks di HoldMyTimezone, dati GeoNames CC BY 4.0. I periodi sono derivati da TimeZoneInfo; non editare i dati importati qui.');
 merge(f,`A${zEnd+5}:H${zEnd+5}`,'Nuove città: aggiornare il catalogo canonico e rigenerare i CSV. Le tabelle Excel e il menu si espandono con Aggiorna tutto.');
 f.tabColor='#8594A0';
 

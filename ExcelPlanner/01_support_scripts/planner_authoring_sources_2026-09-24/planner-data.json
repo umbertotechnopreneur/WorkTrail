@@ -7532,6 +7532,6 @@
       "source": "https://aa.usno.navy.mil/api/moon/phases/year?year=2029"
     }
   ],
-  "catalogSource": "WorkTrail/Assets/WorldClocks/world-clocks.sqlite3",
+  "catalogSource": "HoldMyTimezone/Assets/WorldClocks/world-clocks.sqlite3",
   "catalogSha256": "43549BDECFF714E9A2B4995B5E0337A6046F440A91485A1035B2DE2A7D242670"
 }

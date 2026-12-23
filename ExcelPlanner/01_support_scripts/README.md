@@ -19,7 +19,7 @@ Verification scripts were preserved but not rerun for this import. Review parame
 
 ## Data and licenses
 
-- Cities: derived from the repository's read-only `WorkTrail/Assets/WorldClocks/world-clocks.sqlite3` catalog, based on GeoNames (CC BY 4.0). Keep its existing attribution.
+- Cities: derived from the repository's read-only `HoldMyTimezone/Assets/WorldClocks/world-clocks.sqlite3` catalog, based on GeoNames (CC BY 4.0). Keep its existing attribution.
 - Holidays: python-holidays 0.105. Source URLs and generation metadata remain in `calendars-2026-09-24/holiday-manifest.json`; library notices are in `licenses/`.
 - Saints: original source data, Apache 2.0 license and provenance remain in `calendars-2026-09-24/saints-agent/`. Original public-fact examples retain their source URLs.
 - Moon: USNO phase data, with source URLs in the CSV and original input JSON.
