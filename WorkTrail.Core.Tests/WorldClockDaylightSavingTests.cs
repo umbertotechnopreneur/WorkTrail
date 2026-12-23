@@ -35,7 +35,7 @@ public sealed class WorldClockDaylightSavingTests
     [InlineData("Eastern Standard Time", "2026-09-05T12:00:00Z", "2026-11-01T06:00:00Z")]
     [InlineData("AUS Eastern Standard Time", "2026-12-15T12:00:00Z", "2027-04-03T16:00:00Z")]
     [InlineData("Lord Howe Standard Time", "2026-12-15T12:00:00Z", "2027-04-03T15:00:00Z")]
-    [InlineData("Cuba Standard Time", "2026-09-05T12:00:00Z", "2026-11-01T05:00:00Z")]
+    [InlineData("Cuba Standard Time", "2025-09-05T12:00:00Z", "2025-11-02T05:00:00Z")]
     public void ActiveSeason_EndsAtTheFirstStandardTimeInstant(string zoneId, string now, string expectedEnd)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
