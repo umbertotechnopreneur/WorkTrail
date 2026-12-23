@@ -37,6 +37,7 @@
   "Planner.WeatherSettings": "Planner.WeatherSetup",
   "Planner.ExportPdf": "Planner.ExportPdf",
   "Planner.Options": "Planner.Options",
+  "Planner.EmptyCells": "Planner.EmptyCells",
   "Planner.Hours16": "Planner.Hours16",
   "Planner.Hours24": "Planner.Hours24",
   "Planner.Minutes15": "Planner.Minutes15",

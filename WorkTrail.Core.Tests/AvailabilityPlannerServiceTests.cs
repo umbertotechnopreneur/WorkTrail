@@ -365,7 +365,9 @@ public sealed class AvailabilityPlannerServiceTests
         var after = TimeZoneInfo.ConvertTime(new DateTimeOffset(2011, 12, 31, 12, 0, 0, TimeSpan.Zero), zone);
         var hasDateLineTransition = after.Offset - before.Offset == TimeSpan.FromHours(24);
 
-        Assert.Equal(hasDateLineTransition ? 4 : 5, boundaries.Length);
+        Assert.True(boundaries.Length == (hasDateLineTransition ? 4 : 5),
+            $"Expected {(hasDateLineTransition ? 4 : 5)} boundaries; actual {boundaries.Length}: "
+            + string.Join(", ", boundaries.Select(boundary => $"{boundary.LocalDate} at {boundary.InstantUtc:o}")));
         Assert.Equal(boundaries.Length, boundaries.Select(boundary => boundary.InstantUtc).Distinct().Count());
         Assert.Equal(!hasDateLineTransition, boundaries.Any(boundary => boundary.LocalDate == new DateOnly(2011, 12, 30)));
         Assert.Contains(boundaries, boundary => boundary.LocalDate == new DateOnly(2011, 12, 31));
