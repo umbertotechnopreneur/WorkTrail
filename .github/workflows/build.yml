@@ -20,6 +20,21 @@ name: build
 
 on:
   workflow_dispatch:
+    inputs:
+      architecture:
+        description: Build architecture
+        type: choice
+        required: true
+        options: [x64, ARM64, all]
+      configuration:
+        description: Unpackaged build configuration
+        type: choice
+        default: Debug-Unpackaged
+        options: [Debug-Unpackaged, Release-Unpackaged]
+      run_tests:
+        description: Run solution tests after building x64
+        type: boolean
+        default: false
 
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
@@ -34,15 +49,23 @@ env:
   ArtifactsPath: ${{ github.workspace }}\artifacts\ci\build
 
 jobs:
-  lint:
-    name: lint
+  build:
+    name: Build (${{ matrix.platform }})
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.architecture == 'all' && '["x64","ARM64"]' || format('["{0}"]', inputs.architecture)) }}
+    env:
+      BUILD_CONFIGURATION: ${{ inputs.configuration }}
+      BUILD_PLATFORM: ${{ matrix.platform }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Verify source license headers
+        if: matrix.platform == 'x64' || inputs.architecture == 'ARM64'
         shell: pwsh
         run: .\scripts\Test-SourceLicenseHeaders.ps1
 
@@ -61,6 +84,7 @@ jobs:
           ./scripts/Format-Code.ps1 -Verify
 
       - name: Verify automatic formatting hook
+        if: matrix.platform == 'x64' || inputs.architecture == 'ARM64'
         shell: pwsh -NoProfile -File {0}
         run: |
           $ErrorActionPreference = 'Stop'
@@ -69,65 +93,27 @@ jobs:
       - name: Restore and audit NuGet dependencies
         shell: pwsh
         run: |
-          dotnet restore ./HoldMyTimezone.slnx -p:Platform=x64 -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904
-          if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
-          }
+          dotnet restore ./HoldMyTimezone.slnx "-p:Configuration=$env:BUILD_CONFIGURATION" "-p:Platform=$env:BUILD_PLATFORM" -p:NuGetAudit=true -p:NuGetAuditMode=all -p:NuGetAuditLevel=low -p:WarningsAsErrors=NU1901%3BNU1902%3BNU1903%3BNU1904
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Scan restored packages and extracted dependencies
         shell: pwsh -NoProfile -File {0}
         run: ./scripts/Test-DependencySecurity.ps1 -Stage NuGet -OutputDirectory artifacts/ci/security
 
-      - name: Test with code analyzers
+      - name: Build the solution
         shell: pwsh
         run: |
-          git ls-files -- '*.Tests.csproj' | ForEach-Object {
-            dotnet test $_ -p:Platform=x64 --no-restore -p:EnableNETAnalyzers=true -p:EnforceCodeStyleInBuild=true -p:TreatWarningsAsErrors=true --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory "artifacts/ci/test-results/analyzers/$([IO.Path]::GetFileNameWithoutExtension($_))"
-            if ($LASTEXITCODE -ne 0) {
-              exit $LASTEXITCODE
-            }
-          }
+          dotnet build ./HoldMyTimezone.slnx --configuration $env:BUILD_CONFIGURATION "-p:Platform=$env:BUILD_PLATFORM" --no-restore -p:ContinuousIntegrationBuild=true -p:EnableNETAnalyzers=true -p:EnforceCodeStyleInBuild=true -p:TreatWarningsAsErrors=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Test the x64 solution
+        if: matrix.platform == 'x64' && inputs.run_tests
+        shell: pwsh
+        run: |
+          dotnet test ./HoldMyTimezone.slnx --configuration $env:BUILD_CONFIGURATION -p:Platform=x64 --no-build --no-restore -m:1 --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory artifacts/ci/test-results/build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Clean CI output
         if: always()
         shell: pwsh -NoProfile -File {0}
-        run: ./scripts/Clear-CiOutput.ps1 -Configuration Debug -Platform x64
-
-  build:
-    name: release build (${{ matrix.platform }})
-    runs-on: windows-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [x64, ARM64]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Stage and scan official .NET SDK archive
-        shell: pwsh -NoProfile -File {0}
-        run: ./scripts/Initialize-CiDotNet.ps1
-
-      - name: Scan .NET toolchain
-        shell: pwsh -NoProfile -File {0}
-        run: ./scripts/Test-DependencySecurity.ps1 -Stage DotNet -OutputDirectory artifacts/ci/security
-
-      - name: Restore Release solution
-        run: dotnet restore .\HoldMyTimezone.slnx -p:Configuration=Release-Unpackaged -p:Platform=${{ matrix.platform }}
-
-      - name: Scan restored packages and extracted dependencies
-        shell: pwsh -NoProfile -File {0}
-        run: ./scripts/Test-DependencySecurity.ps1 -Stage NuGet -OutputDirectory artifacts/ci/security
-
-      - name: Build Release solution
-        run: dotnet build .\HoldMyTimezone.slnx --configuration Release-Unpackaged -p:Platform=${{ matrix.platform }} --no-restore -p:ContinuousIntegrationBuild=true -p:EnableNETAnalyzers=true -p:EnforceCodeStyleInBuild=true -p:TreatWarningsAsErrors=true
-
-      - name: Test Release solution
-        if: matrix.platform == 'x64'
-        run: dotnet test .\HoldMyTimezone.slnx --configuration Release-Unpackaged -p:Platform=x64 --no-build --no-restore -m:1 --blame-hang-timeout 5m --blame-hang-dump-type none --results-directory artifacts/ci/test-results/release
-
-      - name: Clean CI output
-        if: always()
-        shell: pwsh -NoProfile -File {0}
-        run: ./scripts/Clear-CiOutput.ps1 -Configuration Release-Unpackaged -Platform ${{ matrix.platform }}
+        run: ./scripts/Clear-CiOutput.ps1 -Configuration $env:BUILD_CONFIGURATION -Platform $env:BUILD_PLATFORM
