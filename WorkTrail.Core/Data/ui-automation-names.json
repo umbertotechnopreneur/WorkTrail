@@ -1,6 +1,8 @@
 {
   "Launcher.Settings": "Launcher.Settings",
   "CityPicker.City": "WorldClock.SearchCity",
+  "CityPicker.Search": "WorldClock.SearchCity",
+  "CityPicker.Results": "WorldClock.PickerTitle",
   "Launcher.Clocks": "Launcher.Clocks",
   "Launcher.Planner": "Planner.Title",
   "Planner.Timeline": "Planner.Title",

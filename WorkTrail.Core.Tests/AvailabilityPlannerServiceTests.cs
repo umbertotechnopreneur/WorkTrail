@@ -359,11 +359,17 @@ public sealed class AvailabilityPlannerServiceTests
         var snapshot = BuildForReference(new DateTimeOffset(2011, 12, 29, 12, 0, 0, TimeSpan.Zero), "Samoa Standard Time", 60);
         var boundaries = snapshot.Rows.Select(row => row.ReferenceDayBoundary).OfType<AvailabilityDayBoundary>().ToArray();
 
-        Assert.Equal(4, boundaries.Length);
+        // Windows may not include Samoa's historical date-line transition in its time-zone data.
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Samoa Standard Time");
+        var before = TimeZoneInfo.ConvertTime(new DateTimeOffset(2011, 12, 29, 12, 0, 0, TimeSpan.Zero), zone);
+        var after = TimeZoneInfo.ConvertTime(new DateTimeOffset(2011, 12, 31, 12, 0, 0, TimeSpan.Zero), zone);
+        var hasDateLineTransition = after.Offset - before.Offset == TimeSpan.FromHours(24);
+
+        Assert.Equal(hasDateLineTransition ? 4 : 5, boundaries.Length);
         Assert.Equal(boundaries.Length, boundaries.Select(boundary => boundary.InstantUtc).Distinct().Count());
-        Assert.DoesNotContain(boundaries, boundary => boundary.LocalDate == new DateOnly(2011, 12, 30));
+        Assert.Equal(!hasDateLineTransition, boundaries.Any(boundary => boundary.LocalDate == new DateOnly(2011, 12, 30)));
         Assert.Contains(boundaries, boundary => boundary.LocalDate == new DateOnly(2011, 12, 31));
-        Assert.Equal(96, (snapshot.Rows[^1].EndUtc - snapshot.Rows[0].StartUtc).TotalHours);
+        Assert.Equal(hasDateLineTransition ? 96 : 120, (snapshot.Rows[^1].EndUtc - snapshot.Rows[0].StartUtc).TotalHours);
     }
 
     /// <summary>Builds a second-column reference without relying on the displayed city order.</summary>
