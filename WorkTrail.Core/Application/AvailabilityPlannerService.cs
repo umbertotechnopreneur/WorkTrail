@@ -187,21 +187,16 @@ internal static class AvailabilityPlannerService
     /// <summary>Resolves a civil boundary to its first real instant, including midnight DST transitions.</summary>
     private static DateTimeOffset StartOfDay(DateOnly date, TimeZoneInfo zone)
     {
-        var local = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
-        while (true)
+        // Search from the earliest UTC instant that can map to this date. Converting
+        // the other way can produce inconsistent results for a skipped civil date.
+        var candidate = new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc)).AddHours(-14);
+        var limit = candidate.AddHours(72);
+        while (candidate < limit)
         {
-            if (zone.IsInvalidTime(local)) { local = local.AddMinutes(1); continue; }
-            var instant = zone.IsAmbiguousTime(local)
-                ? new DateTimeOffset(local, zone.GetAmbiguousTimeOffsets(local).Max()).ToUniversalTime()
-                : new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, zone));
-            // Historical date-line changes can map a skipped civil date to the previous
-            // real date instead of reporting an invalid wall time. Never start before it.
-            if (TimeZoneInfo.ConvertTime(instant, zone).DateTime < local)
-            {
-                local = local.AddMinutes(1);
-                continue;
-            }
-            return instant;
+            var localDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(candidate, zone).DateTime);
+            if (localDate >= date) return candidate;
+            candidate = candidate.AddMinutes(1);
         }
+        throw new InvalidOperationException($"Could not resolve the start of {date} in time zone {zone.Id}.");
     }
 }
