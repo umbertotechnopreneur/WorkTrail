@@ -1,5 +1,19 @@
 # HoldMyTimezone repository instructions
 
+<!-- vibe-workspace:common:start -->
+## Shared engineering rules
+
+- Use English for source, documentation and Git history. Reply in the owner's preferred language. Keep changes focused and preserve unrelated work.
+- Keep `main` and `dev` as the permanent branches. Use a temporary branch for changes to `dev` and squash it after review. Promote `dev` to `main` through a pull request that preserves ancestry. Remove temporary branches after verifying integration. Preserve work already on either permanent branch.
+- Require a pull request for `main` where GitHub supports it. Use zero required reviewer approvals and retain the owner's administrator bypass. Protect `main` and `dev` from force pushes and deletion. Respect required checks and unresolved conversations. Obtain explicit owner authorization for Git delivery.
+- Start or rerun remote CI/CD only when the owner explicitly requests that run. Use `workflow_dispatch` as the only entry event. Reusable workflows may run as part of an explicitly dispatched workflow. Pushes, pull requests, tags, releases, schedules, and ordinary project scripts must never launch CI/CD.
+- Use the smallest requested build scope. Select the project, platform, architecture, and configuration where applicable. Use Debug for local development by default. All-target builds, release publication, and Store packaging require an explicit request.
+- Run builds and tests only with explicit owner authorization, and report what was actually verified. Safe local policy and syntax inspection may verify configuration changes without building or running workflows.
+- Keep artifact retention scoped to the relevant channel and target. Preserve the previous successful set until the replacement is complete. Keep package provenance and checksums where applicable. Published release assets require separate authorization to remove.
+- Keep private business notes, credentials, machine paths, logs and generated output out of Git. Keep temporary output in the project's ignored artifacts directory and remove task-owned intermediates when done.
+- Keep open work in `.github/tasks/todo.md`, reusable lessons in `lessons.md`, durable technical decisions in `memory.md`, and the latest completed activity in `done.md`. Keep records concise and link to their source instead of duplicating it.
+<!-- vibe-workspace:common:end -->
+
 These instructions apply to every change in this repository.
 
 ## Product and documentation
@@ -14,16 +28,12 @@ These instructions apply to every change in this repository.
 
 ## Distribution and delivery
 
+- Assign pull requests to `umbertotechnopreneur` and apply matching existing labels. Review delivery requirements before merging.
+
 - Binaries target Windows 11 x64 and ARM64. GitHub Releases and ordinary local distributable builds use portable ZIPs only, with their checksums; do not attach MSIX, standalone EXE or MSI installers. Microsoft Store is a separate distribution channel. Linux and macOS are source-only; do not provide binaries, installers, or compatibility promises for them.
 - A requested build defaults to local Debug-Unpackaged; requested distributables are portable ZIPs compiled from the current source. Store packaging, upload, publication, release-pipeline changes, and tags each require explicit owner authorization. Keep Debug artifacts separate from Store artifacts.
-- Never create a branch or worktree, commit, or push without explicit owner authorization. An edit request does not authorize Git delivery.
-- For documentation or repository-instruction changes, stay on the current branch and keep changes local until delivery is requested; when authorized, include `[skip ci]` unless the owner requests CI.
-- For other work, protect `main`: use an authorized focused branch, open a pull request assigned to `umbertotechnopreneur` with matching existing labels, resolve checks and conversations, squash-merge, then delete the branch. Never bypass protections or checks. The macOS-only CI exception below is explicitly owner-authorized.
-- Prioritize CI platforms in this order: Windows, Linux, macOS. A failing, cancelled, unavailable, or stalled macOS-only check does not block an owner-authorized delivery when Windows, Linux, platform-independent required checks, and review requirements are satisfied.
-- In that case, the owner authorizes a supported administrator merge override for the macOS check only, without asking again. Keep branch protections configured, never override other failed checks or unresolved reviews, and report macOS validation accurately. This exception does not authorize starting builds, tests, Git delivery, installation, or publication by itself.
 - Local MSIX build, signing, and installation require explicit authorization. GitHub Actions is optional for packaging. Create an annotated `v<version>` tag only when that source version is on `main` and the owner explicitly requests it.
 - Do not create MSIX packages during normal build or GitHub release tasks. A separately requested Store submission may use MSIX tooling. Do not run unrequested UI tests. Run required cleanup silently and report it concisely.
-- Preserve unrelated changes. Never commit credentials, tokens, private/local data, logs, generated artifacts, machine paths, `.env`, `bin/`, `obj/`, `artifacts/`, or `.vs/`.
 
 ## Mandatory artifact cleanup
 
@@ -39,7 +49,6 @@ These instructions apply to every change in this repository.
 
 - Read no more than five files per task without explicit approval. Warn before broad reads, unbounded searches, or large output; start with scoped `rg`, reuse context, bound output, and expand only when required.
 - Make the smallest complete change. Avoid unrelated refactors, cleanup, documentation churn, and speculative abstractions. Use subagents only when explicitly requested.
-- Do not run tests or test suites without explicit approval; a code-change request is not approval. Ask again before rerunning tests. Keep required CI checks intact and ask before a push that triggers them.
 - For C# work, enable the hook once per clone with `pwsh -NoProfile -File ./scripts/Install-GitHooks.ps1`. Before handoff, run `pwsh -NoProfile -File ./scripts/Format-Code.ps1` and its `-Verify` mode; do not bypass the hook.
 - For documentation/instruction-only work, inspect only the scoped diff and staging; do not build, test, format, install hooks, or clean.
 - Use PowerShell 7 only and invoke commands through `pwsh -NoProfile`. Prefer `pwsh -NoProfile -File <script.ps1>` and, for short commands, `pwsh -NoProfile -Command '<single-quoted command>'`; pass arguments explicitly instead of composing nested shell strings.
@@ -72,10 +81,11 @@ dotnet build .\HoldMyTimezone\HoldMyTimezone.csproj -c Debug-Unpackaged -p:Platf
 - `HoldMyTimezone/`: Windows-first WinUI 3 app (`net10.0-windows10.0.19041.0`, x64/ARM64).
 - `scripts/`: repository utilities. `.github/`: governance, workflows, and tasks.
 - Keep `.github/tasks/todo.md` limited to unfinished outcomes and acceptance conditions. Consolidate duplicate checks; remove completed items, stale installed-version claims, run transcripts, and repeated authorization rules.
-- Do not create `story`, `history`, `validation.md` or completed-task archives. Keep only the latest delivery's minimal verification metadata under ignored `artifacts/`; replace it on the next delivery. Do not repeat PR numbers, CI run transcripts or past test results in product documentation. Keep `.github/tasks/lessons.md` limited to reusable failure mechanisms that add to these rules. Preserve dependency provenance and first-import scan evidence while the unchanged dependency is in use.
 - When preparing or updating a PR, record notable implemented user or contributor changes in `CHANGELOG.md` under `Unreleased`, in the same PR. Use the final diff and completed task records as evidence; do not copy open tasks, private plans, or claim unverified fixes. Internal-only changes may omit an entry when the PR explains why.
 - Keep changelog entries concise and group them under Added, Changed, Fixed, Removed, or Security as applicable. Put detailed validation evidence in the PR, not in the backlog or milestone index. Update entries if the PR scope changes. Move `Unreleased` entries to a dated version only during an explicitly authorized release; never infer a release from a merge or local build.
 - Keep repository-wide rules here. Copilot support has been removed; do not recreate Copilot instructions, prompt files, or agent configuration.
+
+- Keep detailed validation evidence under ignored `artifacts/` for the latest delivery only. Keep dependency provenance and first-import scan evidence while the dependency remains in use.
 
 ## Licensing
 
