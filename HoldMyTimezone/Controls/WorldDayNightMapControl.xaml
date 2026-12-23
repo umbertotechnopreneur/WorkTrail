@@ -27,24 +27,20 @@ VBWR E -->
         SizeChanged="MapRoot_SizeChanged">
         <VisualStateManager.VisualStateGroups>
             <VisualStateGroup x:Name="LegendLayoutStates">
-                <VisualState x:Name="WideLegend">
+                <VisualState x:Name="LegendVisible">
                     <VisualState.StateTriggers>
-                        <AdaptiveTrigger MinWindowWidth="480" />
+                        <AdaptiveTrigger MinWindowWidth="480" MinWindowHeight="280" />
                     </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="MapLegend.Visibility" Value="Visible" />
+                    </VisualState.Setters>
                 </VisualState>
-                <VisualState x:Name="CompactLegend">
+                <VisualState x:Name="LegendHidden">
                     <VisualState.StateTriggers>
                         <AdaptiveTrigger MinWindowWidth="0" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
-                        <Setter Target="DayLegend.(Grid.Row)" Value="1" />
-                        <Setter Target="DayLegend.(Grid.Column)" Value="0" />
-                        <Setter Target="SunsetLegend.(Grid.Row)" Value="1" />
-                        <Setter Target="SunsetLegend.(Grid.Column)" Value="1" />
-                        <Setter Target="DayLegend.Margin" Value="0" />
-                        <Setter Target="DawnLegend.Margin" Value="10,0,0,0" />
-                        <Setter Target="SunsetLegend.Margin" Value="10,0,0,0" />
-                        <Setter Target="LegendLayout.RowSpacing" Value="6" />
+                        <Setter Target="MapLegend.Visibility" Value="Collapsed" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -62,31 +58,29 @@ VBWR E -->
             x:Name="MarkerCanvas"
             AutomationProperties.AccessibilityView="Raw" />
         <Viewbox
+            x:Name="MapLegend"
             Margin="8,0,8,8"
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
             Stretch="Uniform"
-            StretchDirection="DownOnly">
+            StretchDirection="DownOnly"
+            Visibility="Collapsed">
             <Border
                 Padding="12,6"
                 Background="#B8121823"
                 CornerRadius="6">
-                <Grid x:Name="LegendLayout">
+                <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <Border Width="14" Height="4" VerticalAlignment="Center" Background="#C9081022" CornerRadius="2" />
                         <TextBlock x:Name="NightLegendText" FontSize="11" Foreground="White" Tag="WorldClock.Map.Night" Text="NIGHT" />
                     </StackPanel>
-                    <StackPanel x:Name="DawnLegend" Grid.Column="1" Margin="14,0,0,0" Orientation="Horizontal" Spacing="6">
+                    <StackPanel Grid.Column="1" Margin="14,0,0,0" Orientation="Horizontal" Spacing="6">
                         <Border Width="18" Height="4" VerticalAlignment="Center" CornerRadius="2">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
@@ -98,11 +92,11 @@ VBWR E -->
                         </Border>
                         <TextBlock x:Name="DawnLegendText" FontSize="11" Foreground="White" Tag="WorldClock.Map.Dawn" Text="DAWN" />
                     </StackPanel>
-                    <StackPanel x:Name="DayLegend" Grid.Column="2" Margin="14,0,0,0" Orientation="Horizontal" Spacing="6">
+                    <StackPanel Grid.Column="2" Margin="14,0,0,0" Orientation="Horizontal" Spacing="6">
                         <Border Width="14" Height="4" VerticalAlignment="Center" Background="#FF91B9D8" CornerRadius="2" />
                         <TextBlock x:Name="DayLegendText" FontSize="11" Foreground="White" Tag="WorldClock.Map.Day" Text="DAY" />
                     </StackPanel>
-                    <StackPanel x:Name="SunsetLegend" Grid.Column="3" Margin="14,0,0,0" Orientation="Horizontal" Spacing="6">
+                    <StackPanel Grid.Column="3" Margin="14,0,0,0" Orientation="Horizontal" Spacing="6">
                         <Border Width="18" Height="4" VerticalAlignment="Center" CornerRadius="2">
                             <Border.Background>
                                 <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">

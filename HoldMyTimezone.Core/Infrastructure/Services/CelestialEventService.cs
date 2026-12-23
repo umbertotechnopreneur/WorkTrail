@@ -76,7 +76,7 @@ internal static class CelestialEventService
             .Concat(upcoming.Where(item => item.Kind == CelestialEventKind.MeteorShower)
                 .GroupBy(item => item.ShowerId).Select(group => group.MinBy(item => item.InstantUtc)!));
         return Array.AsReadOnly(selected.OrderBy(item => item.InstantUtc).Select(item => new CelestialAgendaEvent(
-            item.Kind, item.InstantUtc, null, TimeZoneInfo.ConvertTime(item.InstantUtc, zone), null,
+            item.Kind, item.InstantUtc, null, TimeZoneRules.ConvertTime(item.InstantUtc, zone), null,
             item.Body, item.ShowerId, item.SeparationDegrees, item.ActivityStart, item.ActivityEnd,
             item.Kind == CelestialEventKind.MeteorShower,
             item.Kind == CelestialEventKind.MoonPlanetConjunction

@@ -186,7 +186,8 @@ internal sealed class WorldClockApplicationService : IDisposable
                 new ValidationIssue("cityId", "not_found", "WorldClocksNotFound"));
         }
 
-        _persistSettings(_settingsSnapshot.Value with { WorldClockCityIds = selection });
+        // Clear or replace an observer that no longer belongs to the clock selection.
+        _persistSettings(SettingsCatalog.NormalizePersisted(_settingsSnapshot.Value with { WorldClockCityIds = selection }));
         return OperationResult<WorldClockSelectionState>.Success(
             "world_clocks.removed",
             "WorldClocksRemoved",

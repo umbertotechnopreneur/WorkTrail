@@ -399,7 +399,7 @@ public sealed class WorldClockService : IDisposable
             }
 
             var timeZone = TimeZoneInfo.FindSystemTimeZoneById(city.TimeZoneId);
-            var localTime = TimeZoneInfo.ConvertTime(utcInstant, timeZone);
+            var localTime = TimeZoneRules.ConvertTime(utcInstant, timeZone);
             var events = LocalAstronomy.Calculate(city.Latitude, city.Longitude, timeZone, utcInstant);
             var season = ResolveSeason(city.Hemisphere, localTime.Month);
             var skylineRelativePath = season == "summer" ? city.SummerAssetPath : city.WinterAssetPath;
@@ -412,7 +412,7 @@ public sealed class WorldClockService : IDisposable
                 city.CountryCode,
                 city.TimeZoneId,
                 localTime,
-                timeZone.IsDaylightSavingTime(utcInstant),
+                TimeZoneRules.IsDaylightSavingTime(utcInstant, timeZone),
                 WorldClockDaylightSaving.FindEnd(timeZone, utcInstant),
                 isDaylight,
                 events.Sunrise,
@@ -475,7 +475,8 @@ public sealed class WorldClockService : IDisposable
 
         var timeZone = TimeZoneInfo.FindSystemTimeZoneById(referenceCity.TimeZoneId);
         var localTime = DateTime.SpecifyKind(request.ReferenceLocalTime, DateTimeKind.Unspecified);
-        if (timeZone.IsInvalidTime(localTime))
+        var mappingCount = TimeZoneRules.CountLocalMappings(localTime, timeZone);
+        if (mappingCount == 0)
         {
             throw new WorldClockConversionException(
                 "world_clocks.local_time.invalid",
@@ -483,7 +484,7 @@ public sealed class WorldClockService : IDisposable
                 "invalid");
         }
 
-        if (timeZone.IsAmbiguousTime(localTime))
+        if (mappingCount > 1)
         {
             throw new WorldClockConversionException(
                 "world_clocks.local_time.ambiguous",
@@ -491,7 +492,7 @@ public sealed class WorldClockService : IDisposable
                 "ambiguous");
         }
 
-        var utcInstant = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(localTime, timeZone), TimeSpan.Zero);
+        var utcInstant = TimeZoneRules.LocalToUtc(localTime, timeZone);
         return BuildSnapshot(selection, utcInstant);
     }
 
@@ -647,7 +648,7 @@ internal static class LocalAstronomy
     public static Result Calculate(double latitude, double longitude, TimeZoneInfo timeZone, DateTimeOffset utcNow)
     {
         ArgumentNullException.ThrowIfNull(timeZone);
-        var localDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utcNow, timeZone).DateTime);
+        var localDate = DateOnly.FromDateTime(TimeZoneRules.ConvertTime(utcNow, timeZone).DateTime);
         var (startUtc, endUtc) = GetUtcDayBounds(localDate, timeZone);
         var observer = new Observer(latitude, longitude, 0);
         var key = new DayKey(latitude, longitude, startUtc, endUtc);
@@ -724,7 +725,7 @@ internal static class LocalAstronomy
 
     /// <summary>Projects an optional UTC crossing into the city time zone.</summary>
     private static DateTimeOffset? ToLocal(DateTimeOffset? utc, TimeZoneInfo zone) =>
-        utc is { } instant ? TimeZoneInfo.ConvertTime(instant, zone) : null;
+        utc is { } instant ? TimeZoneRules.ConvertTime(instant, zone) : null;
 
     /// <summary>Normalizes geographic longitude into the signed half-turn interval.</summary>
     private static double SignedLongitude(double degrees) => ((degrees + 180) % 360 + 360) % 360 - 180;
@@ -746,8 +747,8 @@ internal static class LocalAstronomy
         TimeZoneInfo timeZone)
     {
         ArgumentNullException.ThrowIfNull(timeZone);
-        var startUtc = ResolveLocalDateStart(localDate, timeZone);
-        var endUtc = ResolveLocalDateStart(localDate.AddDays(1), timeZone);
+        var startUtc = TimeZoneRules.StartOfDay(localDate, timeZone);
+        var endUtc = TimeZoneRules.StartOfDay(localDate.AddDays(1), timeZone);
         if (endUtc <= startUtc)
         {
             throw new InvalidDataException("The resolved local-day bounds are not chronological.");
@@ -759,52 +760,6 @@ internal static class LocalAstronomy
     #endregion
 
     #region Implementation
-
-    /// <summary>Finds the first valid local-day instant across skipped or repeated midnight transitions.</summary>
-    private static DateTimeOffset ResolveLocalDateStart(DateOnly localDate, TimeZoneInfo timeZone)
-    {
-        var localTime = DateTime.SpecifyKind(localDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified);
-        if (timeZone.IsInvalidTime(localTime))
-        {
-            var firstInvalidTick = localTime.Ticks;
-            var firstValid = localTime;
-            var searchLimit = localTime.AddDays(2);
-            do
-            {
-                firstValid = firstValid.AddHours(1);
-                if (firstValid > searchLimit)
-                {
-                    throw new InvalidDataException($"Local date '{localDate:yyyy-MM-dd}' has no valid boundary in time zone '{timeZone.Id}'.");
-                }
-            }
-            while (timeZone.IsInvalidTime(firstValid));
-
-            var lastInvalidTick = firstInvalidTick;
-            var firstValidTick = firstValid.Ticks;
-            // Narrow the skipped civil-time interval to its first valid tick, rather than assuming a one-hour DST gap.
-            while (firstValidTick - lastInvalidTick > 1)
-            {
-                var candidateTick = lastInvalidTick + ((firstValidTick - lastInvalidTick) / 2);
-                var candidate = new DateTime(candidateTick, DateTimeKind.Unspecified);
-                if (timeZone.IsInvalidTime(candidate))
-                {
-                    lastInvalidTick = candidateTick;
-                }
-                else
-                {
-                    firstValidTick = candidateTick;
-                }
-            }
-
-            localTime = new DateTime(firstValidTick, DateTimeKind.Unspecified);
-        }
-
-        // The larger offset maps repeated midnight to its earliest UTC occurrence.
-        var offset = timeZone.IsAmbiguousTime(localTime)
-            ? timeZone.GetAmbiguousTimeOffsets(localTime).Max()
-            : timeZone.GetUtcOffset(localTime);
-        return new DateTimeOffset(localTime, offset).ToUniversalTime();
-    }
 
     #endregion
 

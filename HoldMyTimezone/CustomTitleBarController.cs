@@ -87,7 +87,7 @@ internal sealed class CustomTitleBarController : IDisposable
     // rightInsetColumn reserves space for native caption buttons.
     // interactiveElements identifies title-bar controls that receive pointer input.
     // useTallTitleBar selects the native caption height.
-    // allowAutoHide lets this window follow the global auto-hide preference.
+    // allowAutoHide lets the caption float over content and follow the global auto-hide preference.
 
     /// <summary>Attaches caption input, native hit testing, and visibility transitions to the window.</summary>
     internal CustomTitleBarController(
@@ -188,14 +188,14 @@ internal sealed class CustomTitleBarController : IDisposable
     }
 
     /// <summary>Gets the vertical space consumed by docked chrome, excluding a floating overlay.</summary>
-    internal double ReservedHeight => 0d;
+    internal double ReservedHeight => _allowAutoHide ? 0d : _dragRegion.ActualHeight;
 
     private bool AutoHideEnabled => _allowAutoHide && _autoHideEnabled;
 
     /// <summary>Applies the stable caption overlay without resizing content on hover.</summary>
     private void ApplyOverlayLayout()
     {
-        if (!_dragRegion.IsLoaded)
+        if (!_allowAutoHide || !_dragRegion.IsLoaded)
         {
             return;
         }

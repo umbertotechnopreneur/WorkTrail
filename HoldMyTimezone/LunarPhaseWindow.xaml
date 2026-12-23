@@ -39,6 +39,7 @@ VBWR E -->
                 <ColumnDefinition x:Name="TitleBarLeftInsetColumn" Width="0" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition x:Name="TitleBarRightInsetColumn" Width="0" />
             </Grid.ColumnDefinitions>
             <Image
@@ -53,6 +54,11 @@ VBWR E -->
                 CharacterSpacing="70"
                 Style="{StaticResource HoldMyTimezoneTitleBarLabelStyle}"
                 TextTrimming="CharacterEllipsis" />
+            <Button x:Name="WindowMenuButton" Grid.Column="3" Width="36"
+                    Style="{StaticResource HoldMyTimezoneTitleBarCommandButtonStyle}"
+                    AutomationProperties.AutomationId="LunarPhase.Menu">
+                <SymbolIcon Symbol="More" AutomationProperties.AccessibilityView="Raw" />
+            </Button>
         </Grid>
 
         <Grid x:Name="MoonContent" Grid.Row="1" Margin="20,56,20,24" Background="Transparent"

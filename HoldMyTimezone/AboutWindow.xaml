@@ -78,7 +78,8 @@ VBWR E -->
                 AutomationProperties.AccessibilityView="Raw"
                 CharacterSpacing="90"
                 Style="{StaticResource HoldMyTimezoneTitleBarLabelStyle}"
-                Text="HOLDMYTIMEZONE" />
+                Tag="MenuTitleAbout"
+                Text="About HoldMyTimezone" />
         </Grid>
 
         <Grid Grid.Row="1">
@@ -93,7 +94,7 @@ VBWR E -->
                 HorizontalScrollMode="Disabled"
                 VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <Grid Height="160">
+                    <Grid MinHeight="90">
                         <Grid.Background>
                             <ImageBrush
                                 ImageSource="ms-appx:///Assets/HoldMyTimezoneAboutHeroTrailV1.png"
@@ -101,14 +102,21 @@ VBWR E -->
                                 AlignmentY="Center"
                                 Stretch="UniformToFill" />
                         </Grid.Background>
-                        <TextBlock
-                            Margin="24,0"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Center"
-                            FontSize="36"
-                            FontWeight="SemiBold"
-                            Foreground="#FFF7ED"
-                            Text="HoldMyTimezone" />
+                        <Grid Background="#A6000000" Padding="24,10">
+                            <StackPanel VerticalAlignment="Center" Spacing="2">
+                                <TextBlock AutomationProperties.HeadingLevel="Level1" FontSize="28"
+                                           FontWeight="SemiBold" Foreground="White" Text="HoldMyTimezone" />
+                                <TextBlock x:Name="VersionText" Foreground="White" TextWrapping="Wrap"
+                                           IsTextSelectionEnabled="True" Text="—" />
+                                <TextBlock x:Name="PackageText" Foreground="White" TextWrapping="Wrap"
+                                           IsTextSelectionEnabled="True" Visibility="Collapsed" />
+                                <Button x:Name="CopyVersionButton" Tag="About.CopyVersion" Content="Copy version"
+                                        AutomationProperties.AutomationId="AboutCopyVersion"
+                                        Click="CopyVersion_Click" IsEnabled="False" Margin="0,4,0,0" />
+                                <TextBlock x:Name="CopyStatus" Visibility="Collapsed" TextWrapping="Wrap"
+                                           Foreground="White" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite" />
+                            </StackPanel>
+                        </Grid>
                     </Grid>
 
                     <Grid x:Name="DetailsGrid" Margin="24,18,24,16" ColumnSpacing="24">
@@ -122,13 +130,14 @@ VBWR E -->
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <StackPanel Spacing="10">
+                        <StackPanel Spacing="7">
                             <TextBlock
                                 Tag="About.Description"
                                 FontSize="15"
                                 Opacity="0.82"
-                                Text="Open the tools you need. Each widget keeps its own window and position."
+                                Text="I built HoldMyTimezone to find meeting times across time zones, working hours and local holidays."
                                 TextWrapping="WrapWholeWords" />
+                            <TextBlock Text="Umberto Giacobbi  ·  MIT" FontWeight="SemiBold" TextWrapping="Wrap" />
 
                             <TextBlock x:Name="CalendarCountText" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <TextBlock Tag="About.CalendarScope" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
@@ -141,17 +150,13 @@ VBWR E -->
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
-                                <TextBlock Tag="About.Version" Opacity="0.62" Style="{StaticResource CaptionTextBlockStyle}" Text="Version" />
-                                <TextBlock x:Name="VersionText" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" Text="—" />
+                                <TextBlock Tag="About.Built" Opacity="0.62" Style="{StaticResource CaptionTextBlockStyle}" Text="Built" />
+                                <TextBlock x:Name="BuiltAtText" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" Text="—" />
 
-                                <TextBlock Grid.Row="1" Tag="About.Built" Opacity="0.62" Style="{StaticResource CaptionTextBlockStyle}" Text="Built" />
-                                <TextBlock x:Name="BuiltAtText" Grid.Row="1" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}" Text="—" />
-
-                                <TextBlock Grid.Row="2" Tag="About.Commit" Opacity="0.62" Style="{StaticResource CaptionTextBlockStyle}" Text="Git commit" />
-                                <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+                                <TextBlock Grid.Row="1" Tag="About.Commit" Opacity="0.62" Style="{StaticResource CaptionTextBlockStyle}" Text="Git commit" />
+                                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="2">
                                     <TextBlock x:Name="CommitText" FontFamily="Consolas" Style="{StaticResource CaptionTextBlockStyle}" Text="—" />
                                     <TextBlock
                                         x:Name="DirtyIndicator"
@@ -185,12 +190,17 @@ VBWR E -->
 
                         <StackPanel x:Name="DiagnosticsPanel" Grid.Column="2" Spacing="10">
                             <StackPanel Spacing="5">
-                                <TextBlock Tag="About.Diagnostics" FontSize="17" FontWeight="SemiBold" Text="Diagnostics" />
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                    <FontIcon FontFamily="Segoe Fluent Icons" Glyph="&#xE9D9;" FontSize="22"
+                                              AutomationProperties.AccessibilityView="Raw" />
+                                    <TextBlock Grid.Column="1" Tag="About.Diagnostics" FontSize="18"
+                                               AutomationProperties.HeadingLevel="Level2" FontWeight="SemiBold"
+                                               Text="Support diagnostics" TextWrapping="Wrap" />
+                                </Grid>
                                 <TextBlock
                                     Tag="About.Diagnostics.Description"
-                                    Opacity="0.72"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="Open the current log, or share a bounded copy with private paths and secrets removed."
+                                    FontSize="14"
+                                    Text="Preview a sample from each filtered log before saving the ZIP. Nothing is sent automatically."
                                     TextWrapping="WrapWholeWords" />
                             </StackPanel>
                             <Grid ColumnSpacing="8">
@@ -214,6 +224,18 @@ VBWR E -->
                                     Click="ShareLogButton_Click"
                                     Content="Share log" />
                             </Grid>
+                            <Button x:Name="PreviewButton" Tag="About.Preview" Click="PrepareDiagnostics_Click"
+                                    Content="Preview logs" />
+                            <TextBlock x:Name="PreviewText" Visibility="Collapsed" TextWrapping="Wrap"
+                                       IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite" />
+                            <Button x:Name="SaveZipButton" Tag="About.SaveZip" Click="PrepareDiagnostics_Click"
+                                    IsEnabled="False" Content="Save ZIP" />
+                            <Button
+                                x:Name="EmailDiagnosticsButton" IsEnabled="False"
+                                Tag="About.EmailDiagnostics"
+                                MinHeight="34"
+                                Click="PrepareDiagnostics_Click"
+                                Content="Open email draft…" />
                             <InfoBar
                                 x:Name="DiagnosticsInfoBar"
                                 IsClosable="True"
@@ -224,7 +246,7 @@ VBWR E -->
                 </StackPanel>
             </ScrollViewer>
 
-            <Grid Grid.Row="1" Margin="24,0,24,18" ColumnSpacing="16" RowSpacing="10">
+            <Grid Grid.Row="1" Margin="24,0,24,12" ColumnSpacing="16" RowSpacing="6">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -239,11 +261,15 @@ VBWR E -->
                     Height="1"
                     Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <Image Width="48" Height="48" AutomationProperties.Name="VibeWare" Stretch="Uniform">
-                        <Image.Source>
-                            <BitmapImage DecodePixelWidth="192" UriSource="ms-appx:///Assets/VibeWareLogo.png" />
-                        </Image.Source>
-                    </Image>
+                    <Button Padding="2" Background="Transparent" BorderThickness="0"
+                            Click="VibeWareManifestoButton_Click" IsEnabled="{Binding IsEnabled, ElementName=VibeWareManifestoButton}"
+                            AutomationProperties.Name="{Binding Content, ElementName=VibeWareManifestoButton}">
+                        <Image Width="44" Height="44" AutomationProperties.AccessibilityView="Raw" Stretch="Uniform">
+                            <Image.Source>
+                                <BitmapImage DecodePixelWidth="192" UriSource="ms-appx:///Assets/VibeWareLogo.png" />
+                            </Image.Source>
+                        </Image>
+                    </Button>
                     <StackPanel VerticalAlignment="Center" Spacing="1">
                         <TextBlock FontSize="14" FontWeight="SemiBold" Text="VibeWare" />
                         <StackPanel Orientation="Horizontal" Spacing="12">
@@ -278,7 +304,7 @@ VBWR E -->
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Tag="About.CreatedBy" VerticalAlignment="Center" Opacity="0.62" FontSize="12" Text="Created by" />
+                        <TextBlock Tag="About.Website" VerticalAlignment="Center" Opacity="0.72" FontSize="12" Text="Website" />
                         <Button
                             x:Name="CreatedByButton"
                             Padding="0"
@@ -334,7 +360,11 @@ VBWR E -->
                     VerticalAlignment="Center"
                     Click="CloseButton_Click"
                     Content="Close"
-                    Style="{StaticResource AccentButtonStyle}" />
+                    Style="{StaticResource AccentButtonStyle}">
+                    <Button.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="Escape" />
+                    </Button.KeyboardAccelerators>
+                </Button>
             </Grid>
         </Grid>
     </Grid>

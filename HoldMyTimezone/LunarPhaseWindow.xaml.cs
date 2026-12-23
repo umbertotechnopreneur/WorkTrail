@@ -46,7 +46,7 @@ internal sealed partial class LunarPhaseWindow : Window
         _controller = new AstronomyWindowController(
             this, RootGrid, TitleBarDragRegion, TitleBarLeftInsetColumn, TitleBarRightInsetColumn,
             LoadingIndicator, LunarPhaseNotificationBanner, application, dialogs,
-            WindowStateKeys.LunarPhase, 480, 560, RenderSnapshot);
+            WindowStateKeys.LunarPhase, 480, 560, RenderSnapshot, interactiveElements: () => [WindowMenuButton]);
         ApplySettings(settings);
     }
 
@@ -61,8 +61,12 @@ internal sealed partial class LunarPhaseWindow : Window
         _strings = new LocalizationService(settings.UiLanguage);
         Title = _strings.Translate("WorldClock.MoonPhase.Title");
         TitleBarText.Text = Title.ToUpper(_strings.Culture);
+        UiLocalization.SetAccessibleLabel(WindowMenuButton, _strings.Translate("Window.Menu"));
         _controller.ApplySettings(settings);
     }
+
+    /// <summary>Shows the same menu from the caption and the content area.</summary>
+    internal void SetWindowMenu(MenuFlyout menu) => WindowMenuButton.Flyout = menu;
 
     /// <summary>Mirrors the clocks' live or explicitly selected astronomical projection.</summary>
     internal void ApplySnapshot(WorldClockSnapshot snapshot, bool isLive) => _controller.ApplySnapshot(snapshot, isLive);
@@ -78,6 +82,7 @@ internal sealed partial class LunarPhaseWindow : Window
     {
         var compactTitle = e.NewSize.Width < 320d;
         TitleBarLogo.Margin = compactTitle ? new Thickness(8, 0, 8, 0) : new Thickness(16, 0, 10, 0);
+        TitleBarLogo.Visibility = e.NewSize.Width < 240d ? Visibility.Collapsed : Visibility.Visible;
         TitleBarText.Visibility = compactTitle ? Visibility.Collapsed : Visibility.Visible;
         UpdateMoonLayout();
     }

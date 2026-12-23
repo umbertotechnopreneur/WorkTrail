@@ -41,10 +41,11 @@ internal sealed partial class WorldMapWindow : Window
     internal WorldMapWindow(IHoldMyTimezoneApplication application, MicaDialogService dialogs, AppSettings settings)
     {
         InitializeComponent();
+        WorldMapControl.Initialize(application);
         _controller = new AstronomyWindowController(
             this, RootGrid, TitleBarDragRegion, TitleBarLeftInsetColumn, TitleBarRightInsetColumn,
             LoadingIndicator, WorldMapNotificationBanner, application, dialogs,
-            WindowStateKeys.WorldMap, 1120, 608, RenderSnapshot);
+            WindowStateKeys.WorldMap, 1120, 608, RenderSnapshot, interactiveElements: () => [WindowMenuButton]);
         ApplySettings(settings);
     }
 
@@ -59,9 +60,13 @@ internal sealed partial class WorldMapWindow : Window
         _strings = new LocalizationService(settings.UiLanguage);
         Title = _strings.Translate("WorldClock.Map.Title");
         TitleBarText.Text = Title.ToUpper(_strings.Culture);
+        UiLocalization.SetAccessibleLabel(WindowMenuButton, _strings.Translate("Window.Menu"));
         WorldMapControl.ApplyLanguage(_strings);
         _controller.ApplySettings(settings);
     }
+
+    /// <summary>Shows the same menu from the caption and the content area.</summary>
+    internal void SetWindowMenu(MenuFlyout menu) => WindowMenuButton.Flyout = menu;
 
     /// <summary>Mirrors the clock reference instant, including its live or explicitly selected time mode.</summary>
     internal void ApplySnapshot(WorldClockSnapshot snapshot, bool isLive) => _controller.ApplySnapshot(snapshot, isLive);
@@ -78,6 +83,7 @@ internal sealed partial class WorldMapWindow : Window
         // Keep native caption space available even when only the compact logo fits beside it.
         var compact = e.NewSize.Width < 320d;
         TitleBarLogo.Margin = compact ? new Thickness(8, 0, 8, 0) : new Thickness(16, 0, 10, 0);
+        TitleBarLogo.Visibility = e.NewSize.Width < 240d ? Visibility.Collapsed : Visibility.Visible;
         TitleBarText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         ReferenceInstantText.Visibility = e.NewSize.Width < 640d ? Visibility.Collapsed : Visibility.Visible;
     }

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 using System;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
@@ -15,11 +14,11 @@ public sealed class LauncherSurfaceContractTests
 
     /// <summary>The launcher exposes every retained desktop tool through a stable selector.</summary>
     [Fact]
-    public void Launcher_HasTheSevenDesktopDestinations()
+    public void Launcher_HasTheEightDesktopDestinations()
     {
         var document = XDocument.Load(RepositoryFile("HoldMyTimezone/MainWindow.xaml"));
         var identifiers = document.Descendants().Attributes("AutomationProperties.AutomationId").Select(item => item.Value).ToArray();
-        foreach (var key in new[] { "Clocks", "Planner", "Calendar", "Sky", "Moon", "Map", "Globe" })
+        foreach (var key in new[] { "Clocks", "Planner", "Calendar", "Agenda", "Sky", "Moon", "Map", "Globe" })
         {
             Assert.Contains("Launcher." + key, identifiers);
         }
@@ -28,37 +27,38 @@ public sealed class LauncherSurfaceContractTests
             || id.Contains("Tracking", StringComparison.Ordinal) || id.Contains("Timesheet", StringComparison.Ordinal));
     }
 
-    /// <summary>Each destination has a readable title, a localized description, and its packaged watercolor instead of a duplicate icon.</summary>
+    /// <summary>Each destination has a readable title, a localized tooltip, and its packaged watercolor.</summary>
     [Theory]
     [InlineData("Clocks", "world-clocks-v1.png")]
+    [InlineData("Planner", "world-timesheet-v1.png")]
     [InlineData("Map", "day-night-v1.png")]
-    [InlineData("Calendar", "calendar-v1.png")]
+    [InlineData("Calendar", "monthly-calendar-v1.png")]
+    [InlineData("Agenda", "calendar-v1.png")]
     [InlineData("Sky", "local-sky-v1.png")]
     [InlineData("Globe", "globe-v1.png")]
     [InlineData("Moon", "moon-v1.png")]
-    public void Launcher_DestinationsHaveVisibleTitlesDescriptionsAndWatercolors(string key, string artworkFile)
+    public void Launcher_DestinationsHaveVisibleTitlesTooltipsAndWatercolors(string key, string artworkFile)
     {
         var document = XDocument.Load(RepositoryFile("HoldMyTimezone/MainWindow.xaml"));
+        var source = File.ReadAllText(RepositoryFile("HoldMyTimezone/MainWindow.xaml.cs"));
 
         Assert.DoesNotContain(document.Descendants(), node => node.Name.LocalName is "Flyout" or "MenuFlyout");
 
         var button = Assert.Single(document.Descendants(), node => node.Attribute("AutomationProperties.AutomationId")?.Value == "Launcher." + key);
-        var caption = Assert.Single(button.Descendants(), node => node.Name.LocalName == "TextBlock" && node.Attribute("Tag")?.Value == "Launcher." + key);
-        var description = Assert.Single(button.Descendants(), node => node.Name.LocalName == "TextBlock" && node.Attribute("Tag")?.Value == "Launcher." + key + "Description");
+        var caption = Assert.Single(button.Descendants(), node => node.Name.LocalName == "TextBlock");
+        var titleKey = key == "Planner" ? "Planner.Title" : "Launcher." + key;
+        Assert.Equal(titleKey, caption.Attribute("Tag")?.Value);
 
         Assert.DoesNotContain(button.Descendants(), node => node.Name.LocalName == "FontIcon");
         Assert.False(string.IsNullOrWhiteSpace(caption.Attribute("Text")?.Value));
-        Assert.False(string.IsNullOrWhiteSpace(description.Attribute("Text")?.Value));
         Assert.Equal("SemiBold", caption.Attribute("FontWeight")?.Value);
-        Assert.True(double.Parse(caption.Attribute("FontSize")!.Value, CultureInfo.InvariantCulture)
-            > double.Parse(description.Attribute("FontSize")!.Value, CultureInfo.InvariantCulture));
-        Assert.Equal("NoWrap", description.Attribute("TextWrapping")?.Value);
-        Assert.Equal("CharacterEllipsis", description.Attribute("TextTrimming")?.Value);
+        Assert.Equal("Wrap", caption.Attribute("TextWrapping")?.Value);
+        Assert.Contains($"SetLauncherHint({key}Button, \"Launcher.{key}Description\");", source, StringComparison.Ordinal);
 
-        var artwork = Assert.Single(button.Parent!.Elements(), node => node.Name.LocalName == "Rectangle");
+        var artwork = Assert.Single(button.Descendants(), node => node.Name.LocalName == "Rectangle");
         var brush = Assert.Single(artwork.Descendants(), node => node.Name.LocalName == "LauncherArtworkBrush");
 
-        Assert.Equal("{StaticResource LauncherCornerArtStyle}", artwork.Attribute("Style")?.Value);
+        Assert.Equal("{StaticResource LauncherTileArtStyle}", artwork.Attribute("Style")?.Value);
         Assert.Equal("ms-appx:///Assets/Launcher/" + artworkFile, brush.Attribute("Source")?.Value);
         Assert.True(File.Exists(RepositoryFile("HoldMyTimezone/Assets/Launcher/" + artworkFile)));
         Assert.Equal("LauncherTile_PointerEntered", button.Attribute("PointerEntered")?.Value);
@@ -66,9 +66,9 @@ public sealed class LauncherSurfaceContractTests
         Assert.Equal("LauncherTile_PointerExited", button.Attribute("PointerCanceled")?.Value);
     }
 
-    /// <summary>Artwork overhang remains inside the scrollable content extent while cards can stretch in both dimensions.</summary>
+    /// <summary>Keeps the city artwork in its banner and the launch controls compact in the same scroll viewport.</summary>
     [Fact]
-    public void Launcher_ReservesArtworkOverhangInsideItsResponsiveScrollingContent()
+    public void Launcher_KeepsArtworkInsideTheCityBannerAndLaunchButtons()
     {
         var document = XDocument.Load(RepositoryFile("HoldMyTimezone/MainWindow.xaml"));
 
@@ -82,27 +82,20 @@ public sealed class LauncherSurfaceContractTests
         Assert.Null(scroller.Attribute("Padding"));
 
         var body = Assert.Single(scroller.Elements(), node => node.Name.LocalName == "StackPanel");
-        var artworkStyle = NamedResource(document, "LauncherCornerArtStyle");
-        var bodyPadding = body.Attribute("Padding")!.Value.Split(',')
-            .Select(value => double.Parse(value, CultureInfo.InvariantCulture)).ToArray();
-        var artworkMargin = SetterValue(artworkStyle, "Margin").Split(',')
-            .Select(value => double.Parse(value, CultureInfo.InvariantCulture)).ToArray();
-
-        Assert.Equal(4, bodyPadding.Length);
-        Assert.Equal(4, artworkMargin.Length);
-        for (var edge = 0; edge < 4; edge++)
-        {
-            Assert.True(bodyPadding[edge] >= Math.Max(0, -artworkMargin[edge]),
-                $"Content padding must contain artwork overhang at edge {edge}.");
-        }
+        var cityBanner = Assert.Single(body.Elements(), node => node.Attributes().Any(attribute =>
+            attribute.Name.LocalName == "Name" && attribute.Value == "HomeCityHeader"));
+        Assert.Contains(cityBanner.Descendants(), node => node.Name.LocalName == "Image" && node.Attributes().Any(attribute =>
+            attribute.Name.LocalName == "Name" && attribute.Value == "HomeCityImage"));
+        var artworkStyle = NamedResource(document, "LauncherTileArtStyle");
+        Assert.DoesNotContain(artworkStyle.Elements(), element => element.Attribute("Property")?.Value == "Margin");
 
         Assert.Equal("False", SetterValue(artworkStyle, "IsHitTestVisible"));
         Assert.Equal("Raw", SetterValue(artworkStyle, "AutomationProperties.AccessibilityView"));
-        Assert.Equal("LauncherViewport_SizeChanged", scroller.Attribute("SizeChanged")?.Value);
-        Assert.Equal("LauncherViewport_SizeChanged", body.Attribute("SizeChanged")?.Value);
+        Assert.Equal("LauncherContent_SizeChanged", body.Attribute("SizeChanged")?.Value);
 
         var tileStyle = NamedResource(document, "LauncherTileStyle");
 
+        Assert.Equal("52", SetterValue(tileStyle, "MinHeight"));
         Assert.Equal("Stretch", SetterValue(tileStyle, "HorizontalAlignment"));
         Assert.Equal("Stretch", SetterValue(tileStyle, "VerticalAlignment"));
         Assert.Equal("Stretch", SetterValue(tileStyle, "HorizontalContentAlignment"));

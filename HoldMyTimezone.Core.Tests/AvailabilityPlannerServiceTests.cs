@@ -359,19 +359,14 @@ public sealed class AvailabilityPlannerServiceTests
         var snapshot = BuildForReference(new DateTimeOffset(2011, 12, 29, 12, 0, 0, TimeSpan.Zero), "Samoa Standard Time", 60);
         var boundaries = snapshot.Rows.Select(row => row.ReferenceDayBoundary).OfType<AvailabilityDayBoundary>().ToArray();
 
-        // Windows may not include Samoa's historical date-line transition in its time-zone data.
-        var zone = TimeZoneInfo.FindSystemTimeZoneById("Samoa Standard Time");
-        var before = TimeZoneInfo.ConvertTime(new DateTimeOffset(2011, 12, 29, 12, 0, 0, TimeSpan.Zero), zone);
-        var after = TimeZoneInfo.ConvertTime(new DateTimeOffset(2011, 12, 31, 12, 0, 0, TimeSpan.Zero), zone);
-        var hasDateLineTransition = after.Offset - before.Offset == TimeSpan.FromHours(24);
-
-        Assert.True(boundaries.Length == (hasDateLineTransition ? 4 : 5),
-            $"Expected {(hasDateLineTransition ? 4 : 5)} boundaries; actual {boundaries.Length}: "
-            + string.Join(", ", boundaries.Select(boundary => $"{boundary.LocalDate} at {boundary.InstantUtc:o}")));
+        Assert.Equal(4, boundaries.Length);
         Assert.Equal(boundaries.Length, boundaries.Select(boundary => boundary.InstantUtc).Distinct().Count());
-        Assert.Equal(!hasDateLineTransition, boundaries.Any(boundary => boundary.LocalDate == new DateOnly(2011, 12, 30)));
+        Assert.DoesNotContain(boundaries, boundary => boundary.LocalDate == new DateOnly(2011, 12, 30));
         Assert.Contains(boundaries, boundary => boundary.LocalDate == new DateOnly(2011, 12, 31));
-        Assert.Equal(hasDateLineTransition ? 96 : 120, (snapshot.Rows[^1].EndUtc - snapshot.Rows[0].StartUtc).TotalHours);
+        Assert.Equal(96, (snapshot.Rows[^1].EndUtc - snapshot.Rows[0].StartUtc).TotalHours);
+        var local = snapshot.Rows.Single(row => row.StartUtc == new DateTimeOffset(2011, 12, 30, 12, 0, 0, TimeSpan.Zero)).Cells[1].LocalStart;
+        Assert.Equal(new DateTime(2011, 12, 31, 2, 0, 0), local.DateTime);
+        Assert.Equal(TimeSpan.FromHours(14), local.Offset);
     }
 
     /// <summary>Builds a second-column reference without relying on the displayed city order.</summary>

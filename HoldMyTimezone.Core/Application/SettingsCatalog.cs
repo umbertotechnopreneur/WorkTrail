@@ -10,7 +10,7 @@ public static class SettingsCatalog
 
     #region Methods and properties
     /// <summary>Normalizes widget preferences while preserving saved cities and window placement.</summary>
-    public static AppSettings NormalizePersisted(AppSettings settings) => settings with
+    public static AppSettings NormalizePersisted(AppSettings settings) => NormalizeAgendaObserver(settings with
     {
         UiLanguage = ProductLanguageCatalog.CanonicalUiChoice(settings.UiLanguage) ?? "system",
         Theme = settings.Theme is "light" or "dark" ? settings.Theme : "system",
@@ -35,7 +35,7 @@ public static class SettingsCatalog
             ? 0 : Math.Clamp(settings.PlannerColumnWidth, 140, 16384),
         WelcomeCompleted = settings.WelcomeCompleted && !string.IsNullOrWhiteSpace(settings.HomeCityId),
         AstronomyAgendaCountryCodes = NormalizeCountries(settings.AstronomyAgendaCountryCodes ?? ["IT"])
-    };
+    });
 
     /// <summary>Validates a complete patch in memory before settings are written.</summary>
     public static OperationResult<AppSettings> Apply(AppSettings settings, SettingsPatch patch)
@@ -110,6 +110,17 @@ public static class SettingsCatalog
     #endregion
 
     #region Implementation
+
+    /// <summary>Replaces an unavailable observer with the first remaining clock city.</summary>
+    private static AppSettings NormalizeAgendaObserver(AppSettings settings)
+    {
+        if (settings.AstronomyAgendaCityId.Length == 0 || settings.WorldClockCityIds is not { } cityIds
+            || cityIds.Contains(settings.AstronomyAgendaCityId, StringComparer.Ordinal))
+        {
+            return settings;
+        }
+        return settings with { AstronomyAgendaCityId = cityIds.FirstOrDefault() ?? "" };
+    }
 
     /// <summary>Parses a Boolean preference and rejects unsupported text.</summary>
     private static bool ParseBoolean(string value) => bool.TryParse(value, out var result) ? result : throw new ArgumentException();

@@ -44,35 +44,37 @@ public sealed class WorldClockResponsiveLayoutTests
         Assert.Equal(120d, WorldClockWindowLayoutState.CalculateSceneHeight(width, 120d, scale));
     }
 
-    /// <summary>Keeps reference-editor content inside both root dimensions after reserving border and insets.</summary>
+    /// <summary>Centers the reference editor while preserving room for the form above a short clock window.</summary>
     [Theory]
     [InlineData(480d, 240d)]
     [InlineData(640d, 320d)]
     [InlineData(1250d, 850d)]
     [InlineData(320d, 480d)]
-    public void ReferenceEditor_FitsBothRootAxesIncludingItsBorderAndInsets(double width, double height)
+    public void ReferenceEditor_IsCenteredAndKeepsItsHeight(double width, double height)
     {
-        var bounds = WorldClockWindowLayoutState.CalculateReferenceFlyoutBounds(width, height);
+        var bounds = WorldClockWindowLayoutState.CalculateReferenceEditorBounds(width, height);
 
-        Assert.InRange(bounds.ContentWidth, 1d, 478d);
-        Assert.InRange(bounds.ContentMaxHeight, 1d, 718d);
-        Assert.True(bounds.ContentWidth + 2d + 24d <= width);
-        Assert.True(bounds.ContentMaxHeight + 2d + 24d <= height);
+        Assert.InRange(bounds.Width, 1d, 460d);
+        Assert.True(bounds.Width + 24d <= width);
+        Assert.Equal(344d, bounds.Height);
+        Assert.Equal(width / 2d, bounds.X + bounds.Width / 2d);
+        Assert.Equal(height / 2d, bounds.Y + bounds.Height / 2d);
     }
 
     /// <summary>Recalculates reference-editor bounds when the window shrinks and grows again.</summary>
     [Fact]
     public void ReferenceEditor_RecalculatesAfterShrinkingAndGrowingTheWindow()
     {
-        var large = WorldClockWindowLayoutState.CalculateReferenceFlyoutBounds(1280d, 900d);
-        var small = WorldClockWindowLayoutState.CalculateReferenceFlyoutBounds(480d, 240d);
+        var large = WorldClockWindowLayoutState.CalculateReferenceEditorBounds(1280d, 900d);
+        var small = WorldClockWindowLayoutState.CalculateReferenceEditorBounds(480d, 240d);
 
-        Assert.True(small.ContentWidth < large.ContentWidth);
-        Assert.True(small.ContentMaxHeight < large.ContentMaxHeight);
-        Assert.Equal(large, WorldClockWindowLayoutState.CalculateReferenceFlyoutBounds(1280d, 900d));
+        Assert.True(small.Width < large.Width);
+        Assert.Equal(small.Height, large.Height);
+        Assert.True(small.Y < 0d);
+        Assert.Equal(large, WorldClockWindowLayoutState.CalculateReferenceEditorBounds(1280d, 900d));
     }
 
-    /// <summary>Rejects root bounds that cannot hold the reference-editor insets and border.</summary>
+    /// <summary>Rejects invalid owner dimensions before calculating popup offsets.</summary>
     [Theory]
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
@@ -80,8 +82,8 @@ public sealed class WorldClockResponsiveLayoutTests
     [InlineData(0d)]
     public void ReferenceEditor_RejectsUnusableRootBounds(double value)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => WorldClockWindowLayoutState.CalculateReferenceFlyoutBounds(value, 480d));
-        Assert.Throws<ArgumentOutOfRangeException>(() => WorldClockWindowLayoutState.CalculateReferenceFlyoutBounds(480d, value));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WorldClockWindowLayoutState.CalculateReferenceEditorBounds(value, 480d));
+        Assert.Throws<ArgumentOutOfRangeException>(() => WorldClockWindowLayoutState.CalculateReferenceEditorBounds(480d, value));
     }
 
     /// <summary>Matches preferred sizing to city count while retaining the shared restore minimum.</summary>

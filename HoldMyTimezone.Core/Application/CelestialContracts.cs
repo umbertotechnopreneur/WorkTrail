@@ -19,7 +19,24 @@
 namespace HoldMyTimezone.Application;
 
 /// <summary>Requests a city-based ephemeris for an instant between 1900 and 2100 inclusive.</summary>
-public sealed record CelestialRequest(string CityId, DateTimeOffset InstantUtc, bool IncludeSatellites = false);
+public sealed record CelestialRequest(string CityId, DateTimeOffset InstantUtc, bool IncludeSatellites = false)
+{
+    /// <summary>Includes calendar events and observations used by the astronomical agenda.</summary>
+    public bool IncludeAgenda { get; init; } = true;
+}
+
+/// <summary>Requests a Gregorian month and optionally its neighbors for a catalog city.</summary>
+public sealed record CelestialMonthRequest(string CityId, DateOnly Month, bool IncludeAdjacentMonths)
+{
+    /// <summary>Gets the first supported Gregorian year.</summary>
+    public const int MinimumYear = 1900;
+
+    /// <summary>Gets the last supported Gregorian year.</summary>
+    public const int MaximumYear = 2100;
+}
+
+/// <summary>Contains the city-local events shown in the requested months.</summary>
+public sealed record CelestialMonth(IReadOnlyList<CelestialAgendaEvent> Events);
 
 /// <summary>Identifies the Sun, Moon, or a planet visible from Earth.</summary>
 public enum CelestialBodyKind

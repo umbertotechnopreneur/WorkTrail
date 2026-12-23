@@ -52,9 +52,8 @@ public sealed class LauncherArtworkBrush : XamlCompositionBrushBase
         try
         {
             var compositor = CompositionTarget.GetCompositorForCurrentThread();
-            // Decode near the largest displayed size; Windows applies the display's rasterization scale.
-            // This avoids minifying the full 1254px artwork directly in the animated effect.
-            _imageSurface = LoadedImageSurface.StartLoadFromUri(Source, new Windows.Foundation.Size(192, 192));
+            // Decode near the compact launcher image size, with room for scaled displays.
+            _imageSurface = LoadedImageSurface.StartLoadFromUri(Source, new Windows.Foundation.Size(64, 64));
             _imageSurface.LoadCompleted += Image_LoadCompleted;
             _surfaceBrush = compositor.CreateSurfaceBrush(_imageSurface);
             _surfaceBrush.Stretch = CompositionStretch.Uniform;

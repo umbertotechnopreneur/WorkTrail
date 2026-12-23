@@ -42,6 +42,9 @@ public sealed partial class AboutWindow : Window
     private readonly IHoldMyTimezoneApplication _application;
     private readonly LocalizationService _strings;
     private readonly CancellationTokenSource _lifetimeCancellation = new();
+    private Tools.Widgets.VibeWareDiagnostics.SupportPreview? _preview;
+    private string? _archive;
+    private string _appVersion = string.Empty;
     private ThirdPartyLicensesWindow? _licensesWindow;
 
     #endregion
@@ -65,6 +68,7 @@ public sealed partial class AboutWindow : Window
 
         _strings = new LocalizationService(language);
         InitializeComponent();
+        Title = _strings.Translate("MenuTitleAbout");
         RootGrid.RequestedTheme = theme switch { "light" => ElementTheme.Light, "dark" => ElementTheme.Dark, _ => ElementTheme.Default };
         UiLocalization.Apply(RootGrid, _strings);
         var windowHandle = WinRT.Interop.WindowNative.GetWindowHandle(this);
@@ -102,9 +106,9 @@ public sealed partial class AboutWindow : Window
     /// <summary>Saves the information window's placement and releases its lifetime resources.</summary>
     private async void AboutWindow_Closed(object sender, WindowEventArgs args)
     {
+        _lifetimeCancellation.Cancel();
         _ = await _placement.TrySaveForCloseAsync(CancellationToken.None);
         _placement.Dispose();
-        _lifetimeCancellation.Cancel();
         _licensesWindow?.Close();
         _titleBar.Dispose();
     }
@@ -126,7 +130,16 @@ public sealed partial class AboutWindow : Window
                 throw new InvalidOperationException($"Build information is unavailable ({result.Code}).");
             }
 
-            VersionText.Text = result.Value.Build.PackageVersion;
+            var build = result.Value.Build;
+            var package = Runtime.AboutSupport.ReadPackageVersion(build.PackageVersion);
+            _appVersion = string.IsNullOrWhiteSpace(build.SemVer) ? build.PackageVersion : build.SemVer;
+            var separate = !string.IsNullOrWhiteSpace(package) && package != _appVersion;
+            VersionText.Text = _strings.Translate(separate ? "About.App" : "About.Version") + " " + _appVersion;
+            PackageText.Text = separate ? _strings.Translate("About.Package") + " " + package : string.Empty;
+            PackageText.Visibility = separate ? Visibility.Visible : Visibility.Collapsed;
+            CopyVersionButton.IsEnabled = !string.IsNullOrWhiteSpace(_appVersion);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+                CopyVersionButton, _strings.Translate("About.CopyVersion") + " " + _appVersion);
             CalendarCountText.Text = _strings.Format("About.CalendarCount", result.Value.CalendarCountryCount);
             BuiltAtText.Text = result.Value.Build.BuiltAtLocal.ToString("g", _strings.Culture);
             CommitText.Text = result.Value.Build.GitCommitShort;
@@ -157,6 +170,88 @@ public sealed partial class AboutWindow : Window
         await RunDiagnosticsActionAsync(
             cancellationToken => _application.ShareApplicationLogAsync(windowHandle, cancellationToken),
             "About.LogShared");
+    }
+
+    /// <summary>Offers a selectable fallback when the clipboard is unavailable.</summary>
+    private void CopyVersion_Click(object sender, RoutedEventArgs e)
+    {
+        CopyStatus.Text = Runtime.AboutSupport.TryCopyVersion(_appVersion)
+            ? _strings.Translate("About.VersionCopied")
+            : _strings.Translate("About.CopyManually") + "  " + _appVersion;
+        CopyStatus.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Keeps preview, saving and opening a draft separate explicit actions.</summary>
+    private async void PrepareDiagnostics_Click(object sender, RoutedEventArgs e)
+    {
+        if (!PreviewButton.IsEnabled) return;
+        var token = _lifetimeCancellation.Token;
+        PreviewButton.IsEnabled = SaveZipButton.IsEnabled = EmailDiagnosticsButton.IsEnabled = false;
+        DiagnosticsInfoBar.IsOpen = false;
+        try
+        {
+            if (ReferenceEquals(sender, PreviewButton))
+            {
+                _preview = null;
+                _archive = null;
+                PreviewText.Visibility = Visibility.Collapsed;
+                var snapshot = await Runtime.AboutSupport.PreviewAsync(token);
+                if (token.IsCancellationRequested) return;
+                _preview = snapshot;
+                PreviewText.Text = snapshot.Sample + "\n\n" + snapshot.Path;
+                PreviewText.Visibility = Visibility.Visible;
+                return;
+            }
+            string message;
+            if (ReferenceEquals(sender, SaveZipButton) && _preview is { } reviewed)
+            {
+                var path = await Runtime.AboutSupport.SaveAsync(reviewed, token);
+                if (token.IsCancellationRequested) return;
+                _archive = path;
+                _preview = null;
+                message = _strings.Format("About.DiagnosticsZipSaved", path);
+            }
+            else if (ReferenceEquals(sender, EmailDiagnosticsButton) && _archive is { } archive)
+            {
+                var result = await Runtime.AboutSupport.OpenDraftAsync(archive, token);
+                if (token.IsCancellationRequested) return;
+                message = result switch
+                {
+                    Tools.Widgets.SupportEmailResult.Completed => _strings.Format("About.DiagnosticsZipSaved", archive),
+                    Tools.Widgets.SupportEmailResult.ManualAttachment => _strings.Format("About.DiagnosticsZipAttach", archive),
+                    _ => _strings.Format("About.DiagnosticsNoEmailApp", archive)
+                };
+            }
+            else
+            {
+                return;
+            }
+            DiagnosticsInfoBar.Title = _strings.Translate("About.DiagnosticsZipReady");
+            DiagnosticsInfoBar.Message = message;
+            DiagnosticsInfoBar.Severity = InfoBarSeverity.Informational;
+            DiagnosticsInfoBar.IsOpen = true;
+        }
+        catch (Exception error)
+        {
+            if (token.IsCancellationRequested) return;
+            if (error is System.IO.FileNotFoundException) _archive = null;
+            DiagnosticsInfoBar.Title = _strings.Translate(_archive is null
+                ? "About.Diagnostics" : "About.DiagnosticsEmailUnavailable");
+            DiagnosticsInfoBar.Message = _archive is null
+                ? _strings.Translate("About.DiagnosticsZipError")
+                : _strings.Format("About.DiagnosticsZipSaved", _archive);
+            DiagnosticsInfoBar.Severity = InfoBarSeverity.Warning;
+            DiagnosticsInfoBar.IsOpen = true;
+        }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+            {
+                PreviewButton.IsEnabled = true;
+                SaveZipButton.IsEnabled = _preview is not null;
+                EmailDiagnosticsButton.IsEnabled = _archive is not null;
+            }
+        }
     }
 
     /// <summary>Opens the product website through the application link service.</summary>
@@ -286,7 +381,7 @@ public sealed partial class AboutWindow : Window
     {
         if (_appWindow.Presenter is OverlappedPresenter presenter)
         {
-            presenter.IsResizable = false;
+            presenter.IsResizable = true;
             presenter.IsMaximizable = false;
         }
     }

@@ -81,6 +81,22 @@ public sealed class UiAutomationContractTests
             Assert.True(identifiers.Add(match.Groups[1].Value));
             Assert.Equal(match.Groups[2].Value, LocalizationService.AutomationNameKeys[match.Groups[1].Value]);
         }
+
+        // These two windows currently register their menu button independently
+        // of the fully converted surfaces above.
+        foreach (var (surface, identifier) in new[]
+        {
+            ("HoldMyTimezone/WorldMapWindow.xaml", "WorldMap.Menu"),
+            ("HoldMyTimezone/LunarPhaseWindow.xaml", "LunarPhase.Menu")
+        })
+        {
+            var document = XDocument.Load(RepositoryFile(surface));
+            Assert.Single(document.Descendants(), element =>
+                element.Attribute("AutomationProperties.AutomationId")?.Value == identifier);
+            Assert.True(identifiers.Add(identifier));
+            Assert.True(LocalizationService.AutomationNameKeys.ContainsKey(identifier));
+        }
+
         Assert.Equal(LocalizationService.AutomationNameKeys.Keys.OrderBy(key => key), identifiers.OrderBy(key => key));
     }
 

@@ -18,5 +18,9 @@
 
 namespace HoldMyTimezone.Application;
 
-/// <summary>Identifies the currently activated main window and already-created peer windows.</summary>
-public sealed record WindowRevealRequest(long MainWindowHandle, IReadOnlyList<long> OpenWindowHandles);
+/// <summary>Identifies the foreground window and already-created peer windows.</summary>
+public sealed record WindowRevealRequest(long MainWindowHandle, IReadOnlyList<long> OpenWindowHandles)
+{
+    /// <summary>Limits automatic activation to peers that are visible and not minimized.</summary>
+    public bool VisiblePeersOnly { get; init; }
+}

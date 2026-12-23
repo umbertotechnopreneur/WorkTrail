@@ -27,7 +27,7 @@ public static class CelestialService
 
     #region Fields
     private static readonly object SnapshotGate = new();
-    private static readonly Dictionary<(WorldClockCitySummary City, long UtcTicks), CelestialSnapshot> SnapshotCache = new();
+    private static readonly Dictionary<(WorldClockCitySummary City, long UtcTicks, bool IncludeAgenda), CelestialSnapshot> SnapshotCache = new();
 
     #endregion
 
@@ -41,32 +41,25 @@ public static class CelestialService
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(request.CityId);
         var instant = request.InstantUtc.ToUniversalTime();
-        if (instant.Year is < 1900 or > 2100)
+        if (instant.Year is < CelestialMonthRequest.MinimumYear or > CelestialMonthRequest.MaximumYear)
         {
             // The product deliberately bounds its ephemeris range instead of suggesting historical/future precision.
             throw new ArgumentOutOfRangeException(nameof(request), "Celestial dates must be between 1900 and 2100.");
         }
 
-        var city = catalog.Cities.SingleOrDefault(city => string.Equals(city.Id, request.CityId, StringComparison.Ordinal))
-            ?? throw new ArgumentException("The celestial city is not in the approved catalog.", nameof(request));
-        if (!double.IsFinite(city.Latitude) || city.Latitude is < -90 or > 90 ||
-            !double.IsFinite(city.Longitude) || city.Longitude is < -180 or > 180)
-        {
-            throw new ArgumentException("The celestial city has invalid geographic coordinates.", nameof(catalog));
-        }
-
-        // Installed time-zone rules are authoritative; missing/corrupt rules fail rather than fall back to UTC.
+        var city = ResolveCity(request.CityId, catalog);
+        // Resolve the catalog identifier before applying the bundled historical time-zone rules.
         var zone = TimeZoneInfo.FindSystemTimeZoneById(city.TimeZoneId);
         lock (SnapshotGate)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var key = (city, instant.UtcTicks);
+            var key = (city, instant.UtcTicks, request.IncludeAgenda);
             if (SnapshotCache.TryGetValue(key, out var cached))
             {
                 return cached;
             }
 
-            var snapshot = BuildCore(city, instant, zone, cancellationToken);
+            var snapshot = BuildCore(city, instant, zone, request.IncludeAgenda, cancellationToken);
             if (SnapshotCache.Count >= 16)
             {
                 SnapshotCache.Remove(SnapshotCache.Keys.First());
@@ -77,12 +70,37 @@ public static class CelestialService
         }
     }
 
+    /// <summary>Resolves an approved observer for both the continuous agenda and monthly calendar.</summary>
+    internal static WorldClockCitySummary ResolveCity(string cityId, WorldClockCityCatalog catalog)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(cityId);
+        var city = catalog.Cities.SingleOrDefault(city => string.Equals(city.Id, cityId, StringComparison.Ordinal))
+            ?? throw new ArgumentException("The celestial city is not in the approved catalog.", nameof(cityId));
+        if (!double.IsFinite(city.Latitude) || city.Latitude is < -90 or > 90 ||
+            !double.IsFinite(city.Longitude) || city.Longitude is < -180 or > 180)
+        {
+            throw new ArgumentException("The celestial city has invalid geographic coordinates.", nameof(catalog));
+        }
+        return city;
+    }
+
+    /// <summary>Projects one city's local month without calculating a sky image or unconstrained future events.</summary>
+    internal static IReadOnlyList<CelestialAgendaEvent> BuildMonth(
+        WorldClockCitySummary city, TimeZoneInfo zone, DateOnly month, CancellationToken cancellationToken)
+    {
+        var start = TimeZoneRules.StartOfDay(month, zone);
+        var end = TimeZoneRules.StartOfDay(month.AddMonths(1), zone);
+        return BuildAgenda(new AstroTime(start.UtcDateTime), new AstroTime(end.UtcDateTime),
+            new Observer(city.Latitude, city.Longitude, 0), zone, cancellationToken, wholeMonth: true);
+    }
+
     #endregion
 
     #region Implementation
 
     /// <summary>Projects catalog bodies and stars into the observer's horizon and builds the agenda.</summary>
-    private static CelestialSnapshot BuildCore(WorldClockCitySummary city, DateTimeOffset instant, TimeZoneInfo zone, CancellationToken cancellationToken)
+    private static CelestialSnapshot BuildCore(WorldClockCitySummary city, DateTimeOffset instant, TimeZoneInfo zone,
+        bool includeAgenda, CancellationToken cancellationToken)
     {
         var observer = new Observer(city.Latitude, city.Longitude, 0);
         var time = new AstroTime(instant.UtcDateTime);
@@ -110,7 +128,8 @@ public static class CelestialService
             new CelestialConstellationSegment(figure.Id, segment[0], segment[1]))).ToArray();
         return new CelestialSnapshot(city.Id, city.Name, city.TimeZoneId, instant, TimeZoneInfo.ConvertTime(instant, zone),
             city.Latitude, city.Longitude, LocalAstronomy.CalculateGlobal(instant).MoonPhaseAngleDegrees, bodies[0].AltitudeDegrees,
-            Array.AsReadOnly(bodies), Array.AsReadOnly(stars), Array.AsReadOnly(segments), BuildAgenda(time, observer, zone, cancellationToken))
+            Array.AsReadOnly(bodies), Array.AsReadOnly(stars), Array.AsReadOnly(segments),
+            includeAgenda ? BuildAgenda(time, time.AddDays(2), observer, zone, cancellationToken) : [])
         {
             Constellations = Array.AsReadOnly(catalog.Constellations.Select(figure => new CelestialConstellationInfo(
                 figure.Id, figure.ZodiacSign is null ? null : Enum.Parse<TropicalZodiacSign>(figure.ZodiacSign))).ToArray()),
@@ -120,21 +139,24 @@ public static class CelestialService
     }
 
     /// <summary>Collects local horizon crossings, lunar quarters, seasons, and global events.</summary>
-    private static IReadOnlyList<CelestialAgendaEvent> BuildAgenda(AstroTime time, Observer observer, TimeZoneInfo zone, CancellationToken cancellationToken)
+    private static IReadOnlyList<CelestialAgendaEvent> BuildAgenda(
+        AstroTime time, AstroTime end, Observer observer, TimeZoneInfo zone, CancellationToken cancellationToken, bool wholeMonth = false)
     {
         var events = new List<CelestialAgendaEvent>();
-        var end = time.AddDays(2);
-        AddSolarEvents(CelestialEventKind.Sunrise, Direction.Rise, null);
-        AddSolarEvents(CelestialEventKind.Sunset, Direction.Set, null);
-        AddLunarEvents(CelestialEventKind.Moonrise, Direction.Rise);
-        AddLunarEvents(CelestialEventKind.Moonset, Direction.Set);
-        AddSolarEvents(CelestialEventKind.CivilDawn, Direction.Rise, -6);
-        AddSolarEvents(CelestialEventKind.CivilDusk, Direction.Set, -6);
-        AddBlueHours(Direction.Rise, CelestialEventKind.MorningBlueHour, -6, -4);
-        AddBlueHours(Direction.Set, CelestialEventKind.EveningBlueHour, -4, -6);
+        if (!wholeMonth)
+        {
+            AddSolarEvents(CelestialEventKind.Sunrise, Direction.Rise, null);
+            AddSolarEvents(CelestialEventKind.Sunset, Direction.Set, null);
+            AddLunarEvents(CelestialEventKind.Moonrise, Direction.Rise);
+            AddLunarEvents(CelestialEventKind.Moonset, Direction.Set);
+            AddSolarEvents(CelestialEventKind.CivilDawn, Direction.Rise, -6);
+            AddSolarEvents(CelestialEventKind.CivilDusk, Direction.Set, -6);
+            AddBlueHours(Direction.Rise, CelestialEventKind.MorningBlueHour, -6, -4);
+            AddBlueHours(Direction.Set, CelestialEventKind.EveningBlueHour, -4, -6);
+        }
 
         var quarter = Astronomy.SearchMoonQuarter(time);
-        for (var index = 0; index < 4; index++)
+        for (var index = 0; wholeMonth ? quarter.time.ut < end.ut : index < 4; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var kind = quarter.quarter switch
@@ -146,7 +168,7 @@ public static class CelestialService
                 _ => throw new InvalidOperationException("Astronomy Engine returned an unsupported lunar quarter.")
             };
             AddEvent(kind, quarter.time);
-            if (index < 3)
+            if (wholeMonth || index < 3)
             {
                 quarter = Astronomy.NextMoonQuarter(quarter);
             }
@@ -165,11 +187,17 @@ public static class CelestialService
             seasons.Add((CelestialEventKind.DecemberSolstice, season.dec_solstice));
         }
 
-        var nextSeason = seasons.Where(item => item.Time.ut >= time.ut).MinBy(item => item.Time.ut);
-        AddEvent(nextSeason.Kind, nextSeason.Time);
+        var upcomingSeasons = seasons.Where(item => item.Time.ut >= time.ut).OrderBy(item => item.Time.ut);
+        foreach (var season in wholeMonth ? upcomingSeasons.TakeWhile(item => item.Time.ut < end.ut) : upcomingSeasons.Take(1))
+        {
+            AddEvent(season.Kind, season.Time);
+        }
         events.AddRange(CelestialEventService.BuildUpcoming(new DateTimeOffset(time.ToUtcDateTime()), zone, cancellationToken));
         events.AddRange(CelestialImportantDateService.BuildUpcoming(new DateTimeOffset(time.ToUtcDateTime()), zone));
-        return Array.AsReadOnly(events.OrderBy(item => item.StartUtc).ThenBy(item => item.Kind).ToArray());
+        var windowStart = new DateTimeOffset(time.ToUtcDateTime());
+        var windowEnd = new DateTimeOffset(end.ToUtcDateTime());
+        var visible = wholeMonth ? events.Where(item => item.StartUtc >= windowStart && item.StartUtc < windowEnd) : events;
+        return Array.AsReadOnly(visible.OrderBy(item => item.StartUtc).ThenBy(item => item.Kind).ToArray());
 
         // Adds a calculated event with UTC and city-local timestamps.
         void AddEvent(CelestialEventKind kind, AstroTime start, AstroTime? finish = null)

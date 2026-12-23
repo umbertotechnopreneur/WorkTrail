@@ -33,8 +33,8 @@ internal sealed partial class WorldClockCityPickerDialogWindow : Window
 {
     #region Fields
 
-    private const int LogicalWidth = 500;
-    private const int LogicalHeight = 340;
+    private const int WelcomeWidth = 440;
+    private const int WelcomeHeight = 324;
     private const int LogicalScreenMargin = 24;
     private readonly TaskCompletionSource<bool> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly IHoldMyTimezoneApplication _application;
@@ -96,14 +96,15 @@ internal sealed partial class WorldClockCityPickerDialogWindow : Window
             TitleBarLeftInsetColumn,
             TitleBarRightInsetColumn,
             static () => Array.Empty<FrameworkElement>(),
-            useTallTitleBar: false);
+            useTallTitleBar: false,
+            allowAutoHide: false);
         _placement = new WindowPlacementService(
             _application,
             this,
             _appWindow,
-            WindowStateKeys.WorldClockCityPicker,
-            welcome ? LogicalWidth : 560,
-            welcome ? LogicalHeight : 520,
+            welcome ? WindowStateKeys.Dialog : WindowStateKeys.WorldClockCityPicker,
+            welcome ? WelcomeWidth : 560,
+            welcome ? WelcomeHeight : 520,
             LogicalScreenMargin,
             ownerAppWindow.Id,
             deferNativeClose: false);
@@ -126,7 +127,7 @@ internal sealed partial class WorldClockCityPickerDialogWindow : Window
             WelcomeMessageText.Visibility = Visibility.Visible;
             SuggestionText.Text = suggestedCityId is not null && windowsTimeZoneName is not null
                 ? _strings.Format("Welcome.Suggestion", windowsTimeZoneName) : _strings.Translate("Welcome.Manual");
-            SuggestionText.Visibility = Visibility.Visible;
+            SuggestionScroll.Visibility = Visibility.Visible;
             CancelButton.Visibility = Visibility.Collapsed;
             AddAnotherButton.Visibility = Visibility.Collapsed;
         }
@@ -154,6 +155,12 @@ internal sealed partial class WorldClockCityPickerDialogWindow : Window
     /// <summary>Shows the city picker and awaits its modal completion.</summary>
     internal Task<bool> ShowAsync()
     {
+        if (_welcome)
+        {
+            // Size and center over the launcher before the native window becomes visible.
+            _placement.ApplyDefaultSize(RootGrid);
+            _placement.CenterOnOwner(RootGrid);
+        }
         WindowInteropService.MakeTopmostWithoutActivation(_windowHandle);
         Activate();
         return _completion.Task;
@@ -181,8 +188,11 @@ internal sealed partial class WorldClockCityPickerDialogWindow : Window
     {
         try
         {
-            _placement.ApplyDefaultSize(RootGrid);
-            await _placement.RestoreAsync(RootGrid, _lifetimeCancellation.Token);
+            if (!_welcome)
+            {
+                _placement.ApplyDefaultSize(RootGrid);
+                await _placement.RestoreAsync(RootGrid, _lifetimeCancellation.Token);
+            }
             if (!IsClosing)
             {
                 CityPicker.FocusPicker();

@@ -79,15 +79,28 @@ VBWR E -->
                            TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </Grid>
-            <Grid x:Name="SurfaceGrid" Grid.Row="0">
-                <controls:LocalSkyControl x:Name="SkyControl" Visibility="Collapsed" />
-                <controls:CelestialMapControl x:Name="EarthControl" Visibility="Collapsed" />
-                <ScrollViewer x:Name="AgendaScroll" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled"
-                              VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
-                    <StackPanel x:Name="AgendaRows" Spacing="10" Margin="0,0,6,0" />
-                </ScrollViewer>
-                <TextBlock x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center"
-                           FontSize="18" FontWeight="Light" TextWrapping="Wrap" TextAlignment="Center" />
+            <Grid Grid.Row="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <SelectorBar x:Name="AgendaViewMode" Margin="0,0,0,6" Visibility="Collapsed"
+                             SelectionChanged="AgendaViewMode_SelectionChanged">
+                    <SelectorBarItem x:Name="MonthMode" />
+                    <SelectorBarItem x:Name="TimelineMode" />
+                </SelectorBar>
+                <Grid x:Name="SurfaceGrid" Grid.Row="1">
+                    <controls:LocalSkyControl x:Name="SkyControl" Visibility="Collapsed" />
+                    <controls:CelestialMapControl x:Name="EarthControl" Visibility="Collapsed" />
+                    <controls:MonthCalendarControl x:Name="MonthCalendar" Visibility="Collapsed" />
+                    <ScrollViewer x:Name="AgendaScroll" Visibility="Collapsed" HorizontalScrollBarVisibility="Disabled"
+                                  VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+                        <StackPanel x:Name="AgendaRows" Spacing="10" Margin="0,0,6,0" />
+                    </ScrollViewer>
+                    <TextBlock x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               FontSize="18" FontWeight="Light" TextWrapping="Wrap" TextAlignment="Center"
+                               IsHitTestVisible="False" />
+                </Grid>
             </Grid>
             <StackPanel x:Name="Footer" Grid.Row="1" Spacing="6">
                 <Border x:Name="BodiesFrame" CornerRadius="18" BorderThickness="1" Padding="14,10"

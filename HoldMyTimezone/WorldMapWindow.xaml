@@ -44,6 +44,7 @@ VBWR E -->
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition x:Name="TitleBarRightInsetColumn" Width="0" />
             </Grid.ColumnDefinitions>
             <Image
@@ -67,6 +68,11 @@ VBWR E -->
                 FontSize="13"
                 MaxWidth="200"
                 TextTrimming="CharacterEllipsis" />
+            <Button x:Name="WindowMenuButton" Grid.Column="4" Width="36"
+                    Style="{StaticResource HoldMyTimezoneTitleBarCommandButtonStyle}"
+                    AutomationProperties.AutomationId="WorldMap.Menu">
+                <SymbolIcon Symbol="More" AutomationProperties.AccessibilityView="Raw" />
+            </Button>
         </Grid>
 
         <controls:WorldDayNightMapControl

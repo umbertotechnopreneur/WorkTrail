@@ -43,6 +43,7 @@ VBWR E -->
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="NodaTime" Version="3.3.7" />
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="3.53.3" />
     <PackageReference Include="CosineKitty.AstronomyEngine" Version="2.1.19" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
@@ -50,4 +51,9 @@ VBWR E -->
     <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.159.0" />
     <PackageReference Include="SGP.NET" Version="1.6.2" />
   </ItemGroup>
+  <PropertyGroup>
+    <SentryCredentialTarget>VibeWare/Production/Sentry/holdmytimezone</SentryCredentialTarget>
+    <SentryDsnEnvironment>HOLDMYTIMEZONE_SENTRY_DSN</SentryDsnEnvironment>
+  </PropertyGroup>
+  <Import Project="../scripts/SentryBuild.targets" />
 </Project>

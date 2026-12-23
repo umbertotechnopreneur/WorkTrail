@@ -35,34 +35,54 @@ internal static class CelestialCalendarEventService
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(zone);
-        var selected = selectedCountries.ToHashSet(StringComparer.Ordinal);
         var endUtc = snapshot.InstantUtc.AddDays(2);
         var startDate = DateOnly.FromDateTime(snapshot.LocalTime.DateTime);
-        var endDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(endUtc, zone).DateTime);
+        var endDate = DateOnly.FromDateTime(TimeZoneRules.ConvertTime(endUtc, zone).DateTime);
+        return BuildRange(startDate, endDate, endUtc, zone, holidays, saints, selectedCountries,
+            showSaints, cancellationToken, continuousAgenda: true);
+    }
+
+    /// <summary>Projects all selected observances across a city-local date interval.</summary>
+    internal static IReadOnlyList<CelestialAgendaEvent> BuildRange(
+        DateOnly startDate, DateOnly endDate, DateTimeOffset endUtc, TimeZoneInfo zone,
+        IReadOnlyList<CelestialCalendarHoliday> holidays, IReadOnlyList<CelestialCalendarSaint> saints,
+        IReadOnlyList<string> selectedCountries, bool showSaints, CancellationToken cancellationToken,
+        bool continuousAgenda = false)
+    {
+        var selected = selectedCountries.ToHashSet(StringComparer.Ordinal);
+        var holidaysByDate = holidays.Where(holiday => holiday.Date >= startDate && holiday.Date <= endDate
+                && holiday.Kind == "holiday" && selected.Contains(holiday.Country))
+            .ToLookup(holiday => holiday.Date);
+        var saintsByDay = saints.ToLookup(saint => (saint.Month, saint.Day));
         var events = new List<CelestialAgendaEvent>();
 
         for (var date = startDate; date <= endDate; date = date.AddDays(1))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var national = holidays.Where(holiday => holiday.Date == date && holiday.Kind == "holiday"
-                && selected.Contains(holiday.Country)).ToArray();
-            var dailySaints = showSaints
-                ? saints.Where(saint => saint.Month == date.Month && saint.Day == date.Day).ToArray()
-                : [];
+            var dayStart = TimeZoneRules.StartOfDay(date, zone);
+            if (DateOnly.FromDateTime(TimeZoneRules.ConvertTime(dayStart, zone).DateTime) != date)
+            {
+                // A civil date removed by a date-line change has no local calendar events.
+                continue;
+            }
+            var national = holidaysByDate[date].ToArray();
+            var dailySaints = showSaints ? saintsByDay[(date.Month, date.Day)].ToArray() : [];
             if (national.Length == 0 && dailySaints.Length == 0)
             {
                 continue;
             }
 
-            var anchor = AtNineLocal(date, zone);
-            if (national.Length > 0 && anchor < endUtc)
+            var anchor = continuousAgenda ? AtNineLocal(date, zone) : dayStart;
+            if (anchor >= endUtc)
             {
-                // National calendars can overlap; the agenda renders one representative holiday at the shared local time.
-                var holiday = national
-                    .OrderBy(item => item.ArtworkFileName, StringComparer.Ordinal)
-                    .ThenBy(item => item.Name, StringComparer.Ordinal)
-                    .ThenBy(item => item.Country, StringComparer.Ordinal)
-                    .First();
+                continue;
+            }
+            var orderedHolidays = national.OrderBy(item => item.ArtworkFileName, StringComparer.Ordinal)
+                .ThenBy(item => item.Name, StringComparer.Ordinal)
+                .ThenBy(item => item.Country, StringComparer.Ordinal);
+            // The continuous agenda keeps one representative holiday at its shared local time.
+            foreach (var holiday in continuousAgenda ? orderedHolidays.Take(1) : orderedHolidays)
+            {
                 events.Add(new CelestialAgendaEvent(CelestialEventKind.Holiday, anchor, null,
                     TimeZoneInfo.ConvertTime(anchor, zone), null,
                     CalendarCountryCode: holiday.Country, CalendarLabel: holiday.Name,
@@ -72,11 +92,6 @@ internal static class CelestialCalendarEventService
 
             foreach (var saint in dailySaints)
             {
-                if (anchor >= endUtc)
-                {
-                    continue;
-                }
-
                 events.Add(new CelestialAgendaEvent(CelestialEventKind.Saint, anchor, null,
                     TimeZoneInfo.ConvertTime(anchor, zone), null,
                     CalendarLabel: saint.NameLatin, CalendarEntryKey: saint.EventKey, CalendarDate: date));

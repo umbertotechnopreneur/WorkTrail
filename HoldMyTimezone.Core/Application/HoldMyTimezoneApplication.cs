@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Diagnostics;
 using HoldMyTimezone.Runtime;
 using HoldMyTimezone.Services;
 
@@ -42,7 +43,7 @@ public sealed partial class HoldMyTimezoneApplication : IHoldMyTimezoneApplicati
     private readonly ObservabilityHealth _observability;
     private readonly SemaphoreSlim _mutations = new(1, 1);
     private bool _disposed;
-    private const string ProductRepositoryUrl = "https://github.com/umbertotechnopreneur/HoldMyTimezone";
+    private const string ProductRepositoryUrl = "https://github.com/umbertotechnopreneur/holdMyTimezone";
     private const string ProductIssuesUrl = ProductRepositoryUrl + "/issues";
     private const string ProductAuthorUrl = "https://umbertogiacobbi.biz/?utm_source=holdmytimezone_app&utm_medium=referral&utm_campaign=holdmytimezone&utm_content=about_author";
     private const string ProductPrivacyUrl = "https://umbertogiacobbi.biz/privacy/";
@@ -313,10 +314,22 @@ public sealed partial class HoldMyTimezoneApplication : IHoldMyTimezoneApplicati
         }, cancellationToken).ConfigureAwait(false);
         if (request.IncludeSatellites)
         {
+            var started = Stopwatch.GetTimestamp();
             snapshot = snapshot with
             {
                 Satellites = await CelestialSatelliteService.GetPositionsAsync(snapshot, cancellationToken).ConfigureAwait(false)
             };
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            if (elapsed >= TimeSpan.FromSeconds(2))
+            {
+                _logger.LogInformation("Optional local sky satellite refresh took {ElapsedMs:F0} ms. Positions={PositionCount}.",
+                    elapsed.TotalMilliseconds, snapshot.Satellites.Count);
+            }
+        }
+
+        if (!request.IncludeAgenda)
+        {
+            return OperationResult<CelestialSnapshot>.Success("celestial.loaded", "WorldClocksLoaded", snapshot);
         }
 
         var zone = TimeZoneInfo.FindSystemTimeZoneById(snapshot.TimeZoneId);
@@ -349,10 +362,81 @@ public sealed partial class HoldMyTimezoneApplication : IHoldMyTimezoneApplicati
     }
 
     /// <inheritdoc />
+    public async Task<OperationResult<CelestialMonth>> GetCelestialMonthAsync(
+        CelestialMonthRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        cancellationToken.ThrowIfCancellationRequested();
+        var month = request.Month;
+        if (month.Day != 1 || month.Year is < CelestialMonthRequest.MinimumYear or > CelestialMonthRequest.MaximumYear)
+        {
+            return OperationResult<CelestialMonth>.Failure("celestial.month.invalid", "Celestial.Unavailable");
+        }
+
+        var settings = _settingsSnapshot.Value;
+        var first = request.IncludeAdjacentMonths && month != new DateOnly(CelestialMonthRequest.MinimumYear, 1, 1)
+            ? month.AddMonths(-1) : month;
+        var last = request.IncludeAdjacentMonths && month != new DateOnly(CelestialMonthRequest.MaximumYear, 12, 1)
+            ? month.AddMonths(1) : month;
+
+        // Calendar navigation uses the shared offline ephemeris and catalog without projecting the sky or opening activity history.
+        var result = await Task.Run(async () =>
+        {
+            var cities = _worldClockOperations.GetCatalog().Value
+                ?? throw new InvalidDataException("The celestial city catalog is unavailable.");
+            var city = CelestialService.ResolveCity(request.CityId, cities);
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(city.TimeZoneId);
+            var start = TimeZoneRules.StartOfDay(first, zone);
+            var end = TimeZoneRules.StartOfDay(last.AddMonths(1), zone);
+            var catalog = CelestialCalendarCatalog.Current;
+            var events = new List<CelestialAgendaEvent>();
+            for (var current = first; current <= last; current = current.AddMonths(1))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                events.AddRange(CelestialService.BuildMonth(city, zone, current, cancellationToken));
+            }
+            events.AddRange(CelestialCalendarEventService.BuildRange(first, last.AddMonths(1).AddDays(-1), end,
+                zone, catalog.Holidays, catalog.Saints, settings.AstronomyAgendaCountryCodes ?? [],
+                settings.AstronomyAgendaShowSaints, cancellationToken));
+
+            // The feed only covers current conditions and the near-term forecast.
+            var now = DateTimeOffset.UtcNow;
+            if (end > now && start <= now.AddDays(2))
+            {
+                var weather = await CelestialSpaceWeatherService.GetAsync(now, zone, cancellationToken).ConfigureAwait(false);
+                events.AddRange(weather.Agenda.Where(item => item.StartUtc >= start && item.StartUtc < end));
+            }
+            return new CelestialMonth(Array.AsReadOnly(events.OrderBy(item => item.StartUtc).ThenBy(item => item.Kind).ToArray()));
+        }, cancellationToken).ConfigureAwait(false);
+        return OperationResult<CelestialMonth>.Success("celestial.month.loaded", "WorldClocksLoaded", result);
+    }
+
+    /// <inheritdoc />
     public async Task<OperationResult<CelestialMapImage>> GetCelestialMapAsync(CelestialMapRequest request, CancellationToken cancellationToken)
     {
         var image = await _celestialMap.RenderAsync(request, cancellationToken).ConfigureAwait(false);
         return OperationResult<CelestialMapImage>.Success("celestial.map.loaded", "WorldClocksLoaded", image);
+    }
+
+    /// <inheritdoc />
+    public async Task<OperationResult<WorldMapTextures>> GetWorldMapTexturesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var directory = Path.Combine(AppContext.BaseDirectory, "Assets", "WorldClocks", "Maps");
+            var day = await File.ReadAllBytesAsync(Path.Combine(directory, "world-map-day.png"), cancellationToken).ConfigureAwait(false);
+            var night = await File.ReadAllBytesAsync(Path.Combine(directory, "world-map-night.png"), cancellationToken).ConfigureAwait(false);
+            return OperationResult<WorldMapTextures>.Success("world-map.textures.loaded", "WorldClocksLoaded", new WorldMapTextures(day, night));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            ApplicationErrorService.Record(exception, "WorldMapTextures");
+            throw;
+        }
     }
 
     /// <inheritdoc />

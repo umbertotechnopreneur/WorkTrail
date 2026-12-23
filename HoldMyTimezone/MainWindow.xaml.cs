@@ -21,7 +21,10 @@ public sealed partial class MainWindow : Window
     private readonly string _iconPath;
     private readonly AppWindow _appWindow;
     private readonly CustomTitleBarController _titleBar;
+    private const int LauncherOpeningWidth = 680;
+    private const int LauncherOpeningHeight = 640;
     private readonly WindowPlacementService _placement;
+    private readonly Func<long, IReadOnlyList<long>> _getWorkspacePeerHandles;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DispatcherTimer _homeCityTimer = new() { Interval = TimeSpan.FromMinutes(15) };
@@ -37,7 +40,7 @@ public sealed partial class MainWindow : Window
     private string? _homeCityAssetPath;
     private int _homeCityRefreshVersion;
     private int _launcherColumns;
-    private int _footerColumns;
+    private int _settingsColumns;
 
     #endregion
 
@@ -48,6 +51,9 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Requests one of the independent astronomy widgets.</summary>
     public event Action<string>? WorldTimeWindowRequested;
+
+    /// <summary>Requests the monthly or continuous presentation of the shared calendar window.</summary>
+    internal event Action<bool>? CalendarViewRequested;
 
     /// <summary>Publishes committed widget preferences to the open windows.</summary>
     public event Action<AppSettings>? SettingsApplied;
@@ -64,12 +70,13 @@ public sealed partial class MainWindow : Window
 
     /// <summary>Connects launcher controls, window placement, and tray commands to the application facade.</summary>
     internal MainWindow(IHoldMyTimezoneApplication application, LaunchOptions options, AppSettings settings,
-        MicaDialogService dialogs, TrayIconService trayIcon, string iconPath)
+        MicaDialogService dialogs, TrayIconService trayIcon, string iconPath, Func<long, IReadOnlyList<long>> getWorkspacePeerHandles)
     {
         _application = application;
         _dialogs = dialogs;
         _trayIcon = trayIcon;
         _iconPath = iconPath;
+        _getWorkspacePeerHandles = getWorkspacePeerHandles;
         _settings = settings;
         _strings = new LocalizationService(options.Language ?? settings.UiLanguage);
         InitializeComponent();
@@ -79,7 +86,9 @@ public sealed partial class MainWindow : Window
         _appWindow = AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(handle));
         _titleBar = new CustomTitleBarController(this, _appWindow, RootGrid, TitleBarDragRegion,
             TitleBarLeftInsetColumn, TitleBarRightInsetColumn, () => []);
-        _placement = new WindowPlacementService(application, this, _appWindow, WindowStateKeys.Main, 520, 620, 24, deferNativeClose: false);
+        _placement = new WindowPlacementService(application, this, _appWindow, WindowStateKeys.Main,
+            LauncherOpeningWidth, LauncherOpeningHeight, 24, deferNativeClose: false);
+        _placement.ApplyDefaultBounds(RootGrid);
         _appWindow.Closing += AppWindow_Closing;
         RootGrid.Loaded += Root_Loaded;
         _homeCityTimer.Tick += HomeCityTimer_Tick;
@@ -109,7 +118,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Updates the composition brush belonging to the hovered tile.</summary>
     private static void SetArtworkHighlighted(object sender, bool highlighted)
     {
-        if (sender is FrameworkElement { Parent: Grid tile })
+        if (sender is Button { Content: Grid tile })
         {
             foreach (var artwork in tile.Children.OfType<Microsoft.UI.Xaml.Shapes.Rectangle>())
             {
@@ -131,11 +140,15 @@ public sealed partial class MainWindow : Window
         _loaded = true;
         try
         {
-            if (!await _placement.RestoreAsync(RootGrid, _lifetime.Token))
+            if (await _placement.RestoreAsync(RootGrid, _lifetime.Token))
+            {
+                _placement.ResizeForContent(RootGrid, LauncherOpeningWidth, LauncherOpeningHeight);
+            }
+            else
             {
                 _placement.ApplyDefaultBounds(RootGrid);
+                _placement.CenterOnCursorDisplay(RootGrid);
             }
-            _placement.CenterOnCursorDisplay(RootGrid);
             var startup = await _application.GetStartupStatusAsync(_lifetime.Token);
             if (!startup.Succeeded)
             {
@@ -169,65 +182,22 @@ public sealed partial class MainWindow : Window
     /// <summary>Returns the startup task used before restoring dependent workspace windows.</summary>
     internal Task WaitForWorkspaceReadyAsync() => _ready.Task;
 
-    /// <summary>Selects tile and footer column counts for the available launcher width.</summary>
+    /// <summary>Fits shortcuts and settings to the current width independently.</summary>
     private void LauncherContent_SizeChanged(object sender, SizeChangedEventArgs args)
     {
-        var columns = args.NewSize.Width >= 580d ? 2 : 1;
+        var columns = args.NewSize.Width >= 420d ? 2 : 1;
         if (_launcherColumns != columns)
         {
             _launcherColumns = columns;
-            ArrangeCommands(LauncherTiles, [ClocksTile, MapTile, PlannerTile, CalendarTile, SkyTile, GlobeTile, MoonTile], columns);
-            ArrangeCommands(SettingsGrid, [StartupCard, SnappingCard, TitleBarCard, ThemeCombo, LanguageCombo, WeatherCard], columns);
+            ArrangeCommands(LauncherTiles,
+                [ClocksButton, PlannerButton, MapButton, GlobeButton, CalendarButton, AgendaButton, SkyButton, MoonButton, ShowAllButton], columns);
+            Grid.SetColumnSpan(ShowAllButton, columns);
         }
-        var footerColumns = args.NewSize.Width >= 420d ? 3 : 1;
-        if (_footerColumns != footerColumns)
+        var settingsColumns = args.NewSize.Width >= 560d ? 2 : 1;
+        if (_settingsColumns != settingsColumns)
         {
-            _footerColumns = footerColumns;
-            ArrangeCommands(LauncherFooter, [AboutButton, HideButton, ExitButton], footerColumns);
-        }
-        UpdateLauncherTileSizing();
-    }
-
-    /// <summary>Recalculates tile height after the scroll viewport changes.</summary>
-    private void LauncherViewport_SizeChanged(object sender, SizeChangedEventArgs args) => UpdateLauncherTileSizing();
-
-    /// <summary>Shares spare viewport height across tile rows while preserving a scrollable minimum.</summary>
-    private void UpdateLauncherTileSizing()
-    {
-        if (LauncherScroller is null || LauncherBody is null || LauncherTiles is null
-            || _launcherColumns == 0 || LauncherBody.ActualHeight <= 0)
-        {
-            return;
-        }
-        var rowCount = (7 + _launcherColumns - 1) / _launcherColumns;
-
-        // Subtract measured settings/footer space so extra viewport height belongs to the tiles.
-        // At the minimum height the content scrolls, including when settings are expanded.
-        var surroundingHeight = Math.Max(0, LauncherBody.ActualHeight - LauncherTiles.ActualHeight);
-        var spacingBetweenRows = LauncherTiles.RowSpacing * (rowCount - 1);
-        var heightAvailableForTiles = LauncherScroller.ActualHeight - surroundingHeight - spacingBetweenRows;
-        var preferredTileHeight = heightAvailableForTiles / rowCount;
-        var tileHeight = Math.Clamp(preferredTileHeight, 112d, 192d);
-        tileHeight = Math.Floor(tileHeight);
-
-        var artworkGrowth = (tileHeight - 96d) / 2d;
-        var artworkSize = Math.Min(192d, 144d + artworkGrowth);
-
-        foreach (var tile in LauncherTiles.Children.OfType<Grid>())
-        {
-            if (Math.Abs(tile.Height - tileHeight) >= 1d)
-            {
-                tile.Height = tileHeight;
-            }
-            foreach (var artwork in tile.Children.OfType<Microsoft.UI.Xaml.Shapes.Rectangle>())
-            {
-                artwork.Width = artworkSize;
-                artwork.Height = artworkSize;
-            }
-            foreach (var button in tile.Children.OfType<Button>())
-            {
-                button.Padding = new Thickness(artworkSize - 12d, 16d, 18d, 16d);
-            }
+            _settingsColumns = settingsColumns;
+            ArrangeCommands(SettingsGrid, [StartupCard, SnappingCard, TitleBarCard, MainTaskbarToggle, ThemeCombo, LanguageCombo, WeatherCard], settingsColumns);
         }
     }
 
@@ -278,16 +248,28 @@ public sealed partial class MainWindow : Window
             RootGrid.RequestedTheme = settings.Theme switch { "light" => ElementTheme.Light, "dark" => ElementTheme.Dark, _ => ElementTheme.Default };
             RootGrid.Opacity = settings.MainWindowOpacityPercent / 100d;
             UiLocalization.Apply(RootGrid, _strings);
+            SetLauncherHint(ClocksButton, "Launcher.ClocksDescription");
+            SetLauncherHint(PlannerButton, "Launcher.PlannerDescription");
+            SetLauncherHint(MapButton, "Launcher.MapDescription");
+            SetLauncherHint(GlobeButton, "Launcher.GlobeDescription");
+            SetLauncherHint(CalendarButton, "Launcher.CalendarDescription");
+            SetLauncherHint(AgendaButton, "Launcher.AgendaDescription");
+            SetLauncherHint(SkyButton, "Launcher.SkyDescription");
+            SetLauncherHint(MoonButton, "Launcher.MoonDescription");
+            SetLauncherHint(ShowAllButton, "Launcher.ShowAllDescription");
+            SetLauncherHint(HideButton, "Launcher.HideDescription");
             (WeatherSettingsHost.Content as Controls.WeatherKeySetupControl)?.ApplyLanguage(_strings);
             ApplyHomeCity(_homeCity);
             StartupToggle.Header = T("Launcher.Startup");
             SnappingToggle.Header = T("Launcher.Snapping");
             TitleBarToggle.Header = T("Launcher.AutoHide");
+            MainTaskbarToggle.Header = T("Options.Window.ShowInTaskbar.Header");
             ThemeCombo.Header = T("Launcher.Theme");
             LanguageCombo.Header = T("Launcher.Language");
             StartupToggle.IsOn = settings.StartWithWindows;
             SnappingToggle.IsOn = settings.WindowSnappingEnabled;
             TitleBarToggle.IsOn = settings.AutoHideTitleBar;
+            MainTaskbarToggle.IsOn = settings.MainWindowShowInTaskbar;
             WeatherToggle.IsOn = settings.WorldClockWeatherEnabled;
             ThemeCombo.ItemsSource = new[] { T("Launcher.System"), T("Launcher.Light"), T("Launcher.Dark") };
             ThemeCombo.SelectedIndex = settings.Theme switch { "light" => 1, "dark" => 2, _ => 0 };
@@ -299,6 +281,17 @@ public sealed partial class MainWindow : Window
         {
             _applying = false;
         }
+    }
+
+    /// <summary>Provides the description on demand and through the control's accessible help.</summary>
+    private void SetLauncherHint(Button button, string key)
+    {
+        var hint = T(key);
+        ToolTipService.SetToolTip(button, new ToolTip
+        {
+            Content = new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 }
+        });
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(button, hint);
     }
 
     /// <summary>Refreshes the reference-city presentation on the launcher timer.</summary>
@@ -345,6 +338,7 @@ public sealed partial class MainWindow : Window
         if (city is null)
         {
             HomeCityImage.Source = null;
+            HomeCityImage.Visibility = Visibility.Collapsed;
             _homeCityAssetPath = null;
             HomeCityNameText.Text = string.Empty;
             HomeCityPositionText.Text = string.Empty;
@@ -362,7 +356,10 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
-        HomeCityImage.Source = new BitmapImage(new Uri($"ms-appx:///{city.SkylineAssetPath}")) { DecodePixelWidth = 1280 };
+        HomeCityImage.Source = string.IsNullOrWhiteSpace(city.SkylineAssetPath)
+            ? null
+            : new BitmapImage(new Uri($"ms-appx:///{city.SkylineAssetPath}")) { DecodePixelWidth = 480 };
+        HomeCityImage.Visibility = HomeCityImage.Source is null ? Visibility.Collapsed : Visibility.Visible;
         _homeCityAssetPath = city.SkylineAssetPath;
     }
 
@@ -374,6 +371,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         HomeCityImage.Source = null;
+        HomeCityImage.Visibility = Visibility.Collapsed;
         _homeCityAssetPath = null;
         ApplicationErrorService.Report(new InvalidOperationException(args.ErrorMessage), "LauncherHomeCityImage", _settings.UiLanguage);
     }
@@ -385,7 +383,10 @@ public sealed partial class MainWindow : Window
     private void Planner_Click(object sender, RoutedEventArgs args) => WorldTimeWindowRequested?.Invoke(WindowStateKeys.AvailabilityPlanner);
 
     /// <summary>Requests the astronomical agenda window.</summary>
-    private void Calendar_Click(object sender, RoutedEventArgs args) => WorldTimeWindowRequested?.Invoke(WindowStateKeys.AstronomyAgenda);
+    private void Calendar_Click(object sender, RoutedEventArgs args) => CalendarViewRequested?.Invoke(true);
+
+    /// <summary>Opens the continuous astronomical agenda from its own launcher tile.</summary>
+    private void Agenda_Click(object sender, RoutedEventArgs args) => CalendarViewRequested?.Invoke(false);
 
     /// <summary>Requests the local sky window.</summary>
     private void Sky_Click(object sender, RoutedEventArgs args) => WorldTimeWindowRequested?.Invoke(WindowStateKeys.LocalSky);
@@ -412,11 +413,22 @@ public sealed partial class MainWindow : Window
         _closePromptOpen = true;
         try
         {
+            var wasHidden = !_appWindow.IsVisible;
             ShowLauncher();
-            if (await _dialogs.ConfirmAsync(this, DialogRequest.Confirmation(T("Launcher.CloseTitle"),
-                T("Launcher.ExitMessage"), T("Launcher.Exit"), T("Dialog.Cancel")))
-                && !_lifetime.IsCancellationRequested)
+            var confirmed = await _dialogs.ConfirmAsync(this, DialogRequest.Confirmation(T("Launcher.CloseTitle"),
+                T("Launcher.ExitMessage"), T("Launcher.Exit"), T("Dialog.Cancel")));
+            if (_lifetime.IsCancellationRequested)
+            {
+                return;
+            }
+            if (confirmed)
+            {
                 ExitRequested?.Invoke(this, EventArgs.Empty);
+            }
+            else if (wasHidden)
+            {
+                HideLauncher();
+            }
         }
         catch (Exception error) { ApplicationErrorService.Report(error, "LauncherExit", _settings.UiLanguage); }
         finally { _closePromptOpen = false; }
@@ -435,9 +447,16 @@ public sealed partial class MainWindow : Window
         {
             return;
         }
-        var key = ReferenceEquals(sender, WeatherToggle) ? "world_clocks.weather.enabled"
-            : ReferenceEquals(sender, SnappingToggle) ? "window.snapping.enabled" : "window.titlebar.auto_hide";
-        var value = ((ToggleSwitch)sender).IsOn ? "true" : "false";
+        var toggle = (ToggleSwitch)sender;
+        var key = toggle.Name switch
+        {
+            nameof(WeatherToggle) => "world_clocks.weather.enabled",
+            nameof(SnappingToggle) => "window.snapping.enabled",
+            nameof(TitleBarToggle) => "window.titlebar.auto_hide",
+            nameof(MainTaskbarToggle) => "window.main.show_in_taskbar",
+            _ => throw new InvalidOperationException("Unknown launcher preference.")
+        };
+        var value = toggle.IsOn ? "true" : "false";
         await SavePreferenceAsync(key, value);
     }
 
@@ -623,8 +642,7 @@ public sealed partial class MainWindow : Window
     {
         ShowLauncher();
         var handle = WinRT.Interop.WindowNative.GetWindowHandle(this).ToInt64();
-        var peerWindowHandles = WindowPlacementService.GetOpenPeerWindowHandles(handle);
-        var request = new WindowRevealRequest(handle, peerWindowHandles);
+        var request = new WindowRevealRequest(handle, _getWorkspacePeerHandles(handle));
         var result = await _application.RevealOpenWindowsAsync(request, _lifetime.Token);
         if (!result.Succeeded)
         {
@@ -674,10 +692,9 @@ public sealed partial class MainWindow : Window
     /// <summary>Creates localized labels for the notification-area visibility commands.</summary>
     private TrayIconMenuLabels TrayLabels() => new(T("Tray.ShowMainWindow"), T("Tray.HideMainWindow"), T("Tray.CloseApplication"));
 
-    /// <summary>Centers the launcher on the pointer's display and activates it.</summary>
+    /// <summary>Restores and activates the launcher at its current position.</summary>
     internal void ShowLauncher()
     {
-        _placement.CenterOnCursorDisplay(RootGrid);
         _trayIcon.ShowMainWindow();
         Activate();
     }

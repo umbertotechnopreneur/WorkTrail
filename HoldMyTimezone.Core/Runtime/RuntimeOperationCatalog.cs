@@ -36,8 +36,12 @@ internal enum RuntimeOperation
     CelestialReferenceV1,
     [RuntimeOperationWireName("celestial.get.v1")]
     CelestialGetV1,
+    [RuntimeOperationWireName("celestial.month.v1")]
+    CelestialMonthV1,
     [RuntimeOperationWireName("celestial.map.v1")]
     CelestialMapV1,
+    [RuntimeOperationWireName("world_map.textures.v1")]
+    WorldMapTexturesV1,
     [RuntimeOperationWireName("world_clocks.convert.v2")]
     WorldClocksConvertV2,
     [RuntimeOperationWireName("world_clocks.catalog.v1")]

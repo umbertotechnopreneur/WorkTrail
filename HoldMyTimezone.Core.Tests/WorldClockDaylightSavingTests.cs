@@ -36,6 +36,8 @@ public sealed class WorldClockDaylightSavingTests
     [InlineData("AUS Eastern Standard Time", "2026-12-15T12:00:00Z", "2027-04-03T16:00:00Z")]
     [InlineData("Lord Howe Standard Time", "2026-12-15T12:00:00Z", "2027-04-03T15:00:00Z")]
     [InlineData("Cuba Standard Time", "2025-09-05T12:00:00Z", "2025-11-02T05:00:00Z")]
+    [InlineData("Cuba Standard Time", "2026-09-05T12:00:00Z", "2027-11-07T05:00:00Z")]
+    [InlineData("Europe/Dublin", "2026-07-15T12:00:00Z", "2026-10-25T01:00:00Z")]
     public void ActiveSeason_EndsAtTheFirstStandardTimeInstant(string zoneId, string now, string expectedEnd)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
@@ -61,6 +63,15 @@ public sealed class WorldClockDaylightSavingTests
 
         Assert.Null(WorldClockDaylightSaving.FindEnd(
             zone, new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero)));
+    }
+
+    /// <summary>Ireland's negative winter saving still displays summer as daylight saving.</summary>
+    [Fact]
+    public void Ireland_DisplaysDaylightSavingInSummerOnly()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Dublin");
+        Assert.False(TimeZoneRules.IsDaylightSavingTime(new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero), zone));
+        Assert.True(TimeZoneRules.IsDaylightSavingTime(new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero), zone));
     }
 
     /// <summary>Uses the effective standard offset and daylight delta for fixed-date rules, including negative DST.</summary>

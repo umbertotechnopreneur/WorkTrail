@@ -37,7 +37,7 @@ internal static class CelestialImportantDateService
     internal static IReadOnlyList<CelestialAgendaEvent> BuildUpcoming(DateTimeOffset instantUtc, TimeZoneInfo zone)
     {
         ArgumentNullException.ThrowIfNull(zone);
-        var localStart = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instantUtc, zone).DateTime);
+        var localStart = DateOnly.FromDateTime(TimeZoneRules.ConvertTime(instantUtc, zone).DateTime);
         var localEnd = localStart.AddDays(367);
         var events = new List<CelestialAgendaEvent>();
         foreach (var item in Data.Value.Dates)
@@ -50,11 +50,14 @@ internal static class CelestialImportantDateService
                     continue;
                 }
 
-                var localMidnight = DateTime.SpecifyKind(date.ToDateTime(TimeOnly.MinValue), DateTimeKind.Unspecified);
-                var utc = TimeZoneInfo.ConvertTimeToUtc(localMidnight, zone);
-                var startUtc = new DateTimeOffset(utc, TimeSpan.Zero);
+                var startUtc = TimeZoneRules.StartOfDay(date, zone);
+                if (DateOnly.FromDateTime(TimeZoneRules.ConvertTime(startUtc, zone).DateTime) != date)
+                {
+                    // Do not move an all-day observance from a skipped date to the following date.
+                    continue;
+                }
                 events.Add(new CelestialAgendaEvent(CelestialEventKind.ImportantDate, startUtc, null,
-                    TimeZoneInfo.ConvertTime(startUtc, zone), null, ImportantDateId: item.Id));
+                    TimeZoneRules.ConvertTime(startUtc, zone), null, ImportantDateId: item.Id));
             }
         }
 

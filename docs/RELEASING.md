@@ -1,67 +1,19 @@
-# Preparing a portable GitHub release
+# Preparing Windows packages
 
-GitHub Releases contain **portable ZIPs for Windows 11 x64 and ARM64**, with their
-adjacent SHA-256 files. The release workflow does not build or attach MSIX packages,
-MSI installers or standalone EXE downloads. Microsoft Store submission is a separate
-task requiring an explicit owner request.
+HoldMyTimezone targets Windows 11 x64 and ARM64. Portable ZIPs and local per-user MSI installers are built from the current source. Store packaging and publication are separate tasks that require explicit authorization.
 
-## Build the approved source version
+Both formats are framework-dependent. Users need the compatible Microsoft .NET 10 Runtime for their architecture from [Microsoft](https://dotnet.microsoft.com/en-us/download/dotnet/10.0). The unpackaged UI also needs the shared [Windows App Runtime](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads). Users with compatible runtimes can use the matching package immediately; missing runtimes must be installed separately.
 
-The `release packages` workflow reads `semVer` from `HoldMyTimezone/build-version.json`.
-The value must be `X.Y.Z`, with major `1..65534` and minor/patch `0..65534`, without
-leading zeros or prerelease suffixes. The source commit must be reachable from `main`.
+## Local packages
 
-- Run the workflow manually from `main` to prepare downloadable workflow artifacts.
-- Push an explicitly approved annotated `vX.Y.Z` tag after that version is on `main`
-  to prepare the archives and a **draft** GitHub Release.
-- The tag must exactly match the tracked version. The workflow refuses to replace
-  an existing release and never publishes a draft automatically.
+After dependencies have been restored with the owner's permission, `scripts/HoldMyTimezone.ps1 -Action PublishUnpackaged` publishes without restoring packages automatically. Local output uses the shared VibeWare development certificate. An explicitly authorized official release uses `-SigningChannel Release` and the configured official signing certificate.
 
-Each architecture has its own checkout and output directories. The workflow builds
-`Release-Unpackaged` from source, runs the portable packaging safeguards and creates
-the archives with `scripts/New-PortableReleaseArchive.ps1`. Build dependencies must
-follow the first-import scan rule in [AGENTS.md](../AGENTS.md).
+`scripts/New-PortableReleaseArchive.ps1` creates a ZIP and checksum from a framework-dependent publish. Pass `-Preview` for a version below 1.0.0.
 
-Only ZIPs and their checksum files are uploaded as release artifacts. Workflow
-artifacts are retained for 30 days; draft release assets have separate retention.
-No signing credentials or development certificates are exported.
+`scripts/New-LocalWindowsMsi.ps1` prepares a per-user development-signed MSI. Supply the published directory, version, architecture, existing WiX executable and extension DLL paths, and the matching Windows App Runtime metadata. The prerequisite action is compiled from the included source. The command does not install or download tools, install the application, or run tests. Its MSI uses the prior WorkTrail upgrade identity; review the installed-product migration before distribution.
 
-## Archive contents
+Output and staging belong under this repository's ignored `artifacts/` directory. Preserve the previous deliverable until its replacement is ready, and do not delete application data or shared SDK caches.
 
-Each `HoldMyTimezone-<version>-<platform>-portable-unsigned.zip` contains:
+## CI and publication
 
-- `HoldMyTimezone.exe`, its libraries and resource directories;
-- the bundled .NET and Windows App SDK runtimes for that architecture;
-- build/release metadata, license and trademark notices, and payload checksums.
-
-The archive writer rejects missing runtimes, version/architecture mismatches and
-existing output directories. An adjacent `.zip.sha256` verifies the archive.
-
-Extract the entire ZIP and run `HoldMyTimezone.exe`. Keep its DLLs, resources and
-subfolders together. Portable deployment does not require MSIX registration,
-certificate import, a separate runtime installer or administrator access.
-Unsigned executables may trigger Windows security prompts.
-
-Portable describes deployment, not where preferences are stored: application data
-stays under `%LOCALAPPDATA%\HoldMyTimezone`. The ZIP does not register an execution alias;
-run the extracted executable directly for CLI commands such as `--version`.
-
-## Validate before publication
-
-Review both architectures, version metadata, archive contents and checksums. Verify
-extraction, CLI and UI startup on clean Windows x64 and ARM64 machines without .NET
-or Windows App SDK preinstalled. Cross-compilation does not prove native ARM64
-execution. Publish a reviewed draft only after an explicit owner request.
-
-## Local portable preparation and cleanup
-
-When explicitly requested, use `HoldMyTimezone.ps1 -Action PublishUnpackaged` and
-`New-PortableReleaseArchive.ps1` with the same approved version and target
-architecture. A normal Debug compile uses `Debug-Unpackaged`. Do not use the MSIX
-installer helpers for GitHub release preparation.
-
-Generate output only under a task-specific ignored `artifacts/` directory. After
-the final use, run matching `dotnet clean` and remove verified task-owned
-intermediates. Retain only the latest validated ZIP per requested architecture,
-its checksum and minimal validation metadata. Preserve application data and shared
-SDK/NuGet caches. See [development](DEVELOPMENT.md) and [AGENTS.md](../AGENTS.md).
+The release workflow and synthetic packaging fixtures have been adapted for framework-dependent output but have not been run. A dispatch restores dependencies on GitHub's Windows runners and runs the portable packaging checks; explain that scope and obtain the owner's authorization first. No CI run, release, tag, MSI installation, or Store submission is implied by these local packaging changes.

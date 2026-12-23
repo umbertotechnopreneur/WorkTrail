@@ -27,8 +27,8 @@ These are contributor commands, not standing authorization for an agent to build
 
 ## Clean generated files
 
-Use ignored task-specific directories under `artifacts/`. After the last use, run `dotnet clean` with the matching configuration, platform, runtime and artifacts path, then remove task-owned leftovers after checking their resolved paths. Preserve only the latest validated portable ZIP for the requested channel/architecture, its checksum and minimal validation metadata. Preserve existing application data and shared SDK/NuGet caches.
+Use ignored task-specific directories under `artifacts/`. After the last use, clean task-owned intermediates after checking their resolved paths. Preserve the latest useful portable ZIP and MSI for each channel and architecture, and retain a previous deliverable until its replacement is ready. Preserve existing application data and shared SDK/NuGet caches.
 
-To prepare requested portable distributables, use `HoldMyTimezone.ps1 -Action PublishUnpackaged` and `New-PortableReleaseArchive.ps1` with the same approved version and architecture. See [release packaging](RELEASING.md). Do not use the MSIX installer helpers for GitHub release builds.
+To prepare requested framework-dependent distributables, use `HoldMyTimezone.ps1 -Action PublishUnpackaged` and `New-PortableReleaseArchive.ps1` with the same approved version and architecture. `New-LocalWindowsMsi.ps1` contains the local per-user MSI packaging flow and accepts existing WiX tools and Windows App Runtime metadata. Dependency installation, restore, builds, tests and installation each require the owner's authorization. See [release packaging](RELEASING.md).
 
 A successful compile or test run does not prove installation, native window behavior or external provider behavior. See [the current open acceptance outcomes](../.github/tasks/todo.md).

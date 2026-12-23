@@ -146,6 +146,18 @@ internal sealed class AstronomyWindowController
     /// <summary>Gets whether the current reference follows live time rather than an explicitly selected instant.</summary>
     internal bool IsLive => _isLive;
 
+    /// <summary>Widens a restored window for newly expanded content using its normal placement rules.</summary>
+    internal void EnsureContentWidth(int logicalWidth)
+    {
+        if (!_closed && _root.ActualWidth > 0 && _root.ActualWidth < logicalWidth
+            && _appWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Restored })
+        {
+            var minimum = WindowStateService.GetMinimumSize(_windowKey);
+            var height = Math.Max(minimum.Height, (int)Math.Ceiling(_root.ActualHeight));
+            _placement.ResizeForContent(_root, logicalWidth, height);
+        }
+    }
+
     /// <summary>Mirrors the clock reference instant, including its live or explicitly selected time mode.</summary>
     internal void ApplySnapshot(WorldClockSnapshot snapshot, bool isLive)
     {

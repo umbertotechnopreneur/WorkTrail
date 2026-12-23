@@ -32,11 +32,25 @@ public static class ApplicationErrorService
     #region Fields
     private static readonly object LogGate = new();
     private static ILogger? _logger;
+    private static Tools.Widgets.WidgetErrorReporting? _remoteReporting;
     private static int _dialogActive;
 
     #endregion
 
     #region Methods and properties
+
+    /// <summary>Reports whether the process crash reporter has a configured destination.</summary>
+    public static string RemoteReportingStatus =>
+        Volatile.Read(ref _remoteReporting)?.IsEnabled == true ? "enabled" : "disabled";
+
+    /// <summary>Starts automatic crash reporting for the desktop process lifetime.</summary>
+    /// <returns>The reporter lifetime to dispose on application exit.</returns>
+    public static IDisposable EnableRemoteReporting()
+    {
+        var reporting = new Tools.Widgets.WidgetErrorReporting("holdmytimezone");
+        Interlocked.Exchange(ref _remoteReporting, reporting)?.Dispose();
+        return reporting;
+    }
 
     /// <summary>Connects the error reporter to the application's normal logging pipeline.</summary>
     /// <param name="logger">The initialized process logger.</param>
@@ -93,7 +107,13 @@ public static class ApplicationErrorService
         }
 
         // This independent, synchronously flushed log also works before logging initialization or process termination.
-        return TryWriteExceptionLog(exception, source);
+        var path = TryWriteExceptionLog(exception, source);
+        var reporter = Volatile.Read(ref _remoteReporting);
+        if (source is "ProcessStartup" or "AppDomain")
+        {
+            reporter?.CaptureFatal(source, exception);
+        }
+        return path;
     }
 
     #endregion

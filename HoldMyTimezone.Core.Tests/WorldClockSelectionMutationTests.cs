@@ -132,12 +132,28 @@ public sealed class WorldClockSelectionMutationTests
             Assert.Equal("user-disabled", disabledSnapshot.Value?.WeatherStatus.ReasonCode);
             Assert.Equal(2, provider.CallCount);
 
+            var agenda = await application.PatchSettingsAsync(
+                new SettingsPatch(new Dictionary<string, string?> { ["astronomy.agenda.city_id"] = "tokyo" }),
+                CancellationToken.None);
+            Assert.True(agenda.Succeeded);
+
             var removed = await application.RemoveWorldClockAsync("tokyo", CancellationToken.None);
 
             Assert.True(removed.Succeeded);
             Assert.Equal(["ho-chi-minh-city"], removed.Value?.CityIds);
             Assert.Equal(2, provider.CallCount);
             Assert.Equal(["ho-chi-minh-city"], store.LoadSettings().WorldClockCityIds);
+            Assert.Equal("ho-chi-minh-city", store.LoadSettings().AstronomyAgendaCityId);
+
+            var pinned = await application.PatchSettingsAsync(
+                new SettingsPatch(new Dictionary<string, string?> { ["window.world_clocks.always_on_top"] = "true" }),
+                CancellationToken.None);
+            Assert.True(pinned.Succeeded);
+            Assert.True(pinned.Value?.WorldClockWindowAlwaysOnTop);
+
+            var removedLast = await application.RemoveWorldClockAsync("ho-chi-minh-city", CancellationToken.None);
+            Assert.True(removedLast.Succeeded);
+            Assert.Empty(store.LoadSettings().AstronomyAgendaCityId);
         }
         finally
         {

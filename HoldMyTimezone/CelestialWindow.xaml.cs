@@ -71,6 +71,13 @@ internal sealed partial class CelestialWindow : Window
         }
 
         InitializeComponent();
+        if (windowKey == WindowStateKeys.AstronomyAgenda)
+        {
+            AgendaViewMode.Visibility = Visibility.Visible;
+            AgendaViewMode.SelectedItem = MonthMode;
+            ApplyAgendaViewMode();
+            MonthCalendar.MonthsChanged += MonthCalendar_MonthsChanged;
+        }
         if (windowKey is WindowStateKeys.CelestialMap or WindowStateKeys.LocalSky)
         {
             // Sky and globe reach the window edges; only their lower information and controls use insets.
@@ -151,12 +158,22 @@ internal sealed partial class CelestialWindow : Window
         ToolTipService.SetToolTip(PlanetsVisibilitySwitch, T("Celestial.Sky.ShowPlanets"));
         ToolTipService.SetToolTip(ConstellationsVisibilitySwitch, T("Celestial.Sky.ShowConstellations"));
         UiLocalization.SetAccessibleLabel(AgendaOptionsButton, T("Window.Menu"));
+        if (_windowKey == WindowStateKeys.AstronomyAgenda)
+        {
+            MonthMode.Text = T("Calendar.Month.View");
+            TimelineMode.Text = T("Calendar.Month.Timeline");
+            MonthCalendar.ApplyLanguage(_strings, EventTitle);
+        }
         ZodiacNoteText.Text = T("Celestial.Zodiac.Note");
         _controller.ApplySettings(settings);
     }
 
     /// <summary>Mirrors the world's selected live or converted reference instant.</summary>
     internal void ApplySnapshot(WorldClockSnapshot snapshot, bool isLive) => _controller.ApplySnapshot(snapshot, isLive);
+
+    /// <summary>Applies the presentation explicitly selected from the launcher.</summary>
+    internal void SelectCalendarView(bool showMonth) =>
+        AgendaViewMode.SelectedItem = showMonth ? MonthMode : TimelineMode;
 
     /// <summary>Closes the window after the composition root saved its workspace.</summary>
     internal void CloseForShutdown() => _controller.CloseForShutdown();
@@ -168,7 +185,9 @@ internal sealed partial class CelestialWindow : Window
     private void RenderSnapshot(WorldClockSnapshot snapshot)
     {
         _reference = snapshot;
-        var selectedId = CitySelector.SelectedValue as string;
+        var selectedId = _windowKey == WindowStateKeys.AstronomyAgenda
+            ? _agendaSettings.AstronomyAgendaCityId
+            : CitySelector.SelectedValue as string;
         _changingCities = true;
         try
         {
@@ -178,10 +197,12 @@ internal sealed partial class CelestialWindow : Window
                     .SequenceEqual(snapshot.Clocks.Select(city => (city.CityId, city.CityName))))
             {
                 CitySelector.ItemsSource = snapshot.Clocks;
-                var preferred = _windowKey == WindowStateKeys.AstronomyAgenda
-                    ? _agendaSettings.AstronomyAgendaCityId : selectedId;
-                CitySelector.SelectedValue = snapshot.Clocks.Any(city => city.CityId == preferred)
-                    ? preferred : snapshot.Clocks.FirstOrDefault()?.CityId;
+            }
+            var availableId = snapshot.Clocks.Any(city => city.CityId == selectedId)
+                ? selectedId : snapshot.Clocks.FirstOrDefault()?.CityId;
+            if (!Equals(CitySelector.SelectedValue, availableId))
+            {
+                CitySelector.SelectedValue = availableId;
             }
         }
         finally
@@ -392,6 +413,35 @@ internal sealed partial class CelestialWindow : Window
         RenderBodies(_skySnapshot);
     }
 
+    /// <summary>Switches between the monthly calendar and the continuous agenda.</summary>
+    private void AgendaViewMode_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (_controller is null || _closed)
+        {
+            return;
+        }
+        ApplyAgendaViewMode();
+        RefreshProjection();
+    }
+
+    /// <summary>Keeps the observer selector and shared menu visible in both calendar presentations.</summary>
+    private void ApplyAgendaViewMode()
+    {
+        var showMonth = AgendaViewMode.SelectedItem == MonthMode;
+        MonthCalendar.Visibility = showMonth ? Visibility.Visible : Visibility.Collapsed;
+        Toolbar.ColumnDefinitions[4].Width = showMonth ? new GridLength(0) : new GridLength(3, GridUnitType.Star);
+    }
+
+    /// <summary>Accommodates the adjacent months and requests the selected interval.</summary>
+    private void MonthCalendar_MonthsChanged(bool expand)
+    {
+        if (expand)
+        {
+            _controller.EnsureContentWidth(880);
+        }
+        RefreshProjection();
+    }
+
     /// <summary>Coalesces matching render requests and cancels projections superseded by city, time, or size changes.</summary>
     private async void RefreshProjection()
     {
@@ -402,14 +452,23 @@ internal sealed partial class CelestialWindow : Window
 
         var snapshot = _reference;
         var selectedCity = CitySelector.SelectedItem as WorldClockItem;
+        CelestialMonthRequest? monthRequest = null;
+        if (_windowKey == WindowStateKeys.AstronomyAgenda && AgendaViewMode.SelectedItem == MonthMode
+            && selectedCity is not null)
+        {
+            MonthCalendar.InitializeDate(DateOnly.FromDateTime(selectedCity.LocalTime.DateTime));
+            monthRequest = MonthCalendar.CreateRequest(selectedCity.CityId);
+        }
         var isMap = _windowKey == WindowStateKeys.CelestialMap;
+        var isLocalSky = _windowKey == WindowStateKeys.LocalSky;
         var pixelWidth = isMap ? Math.Clamp((int)Math.Round(Math.Max(256d, SurfaceGrid.ActualWidth)), 256, 1440) : 0;
         var pixelHeight = isMap ? Math.Clamp((int)Math.Round(Math.Max(160d, SurfaceGrid.ActualHeight)), 160, 960) : 0;
         // Both the independent timer and World Clocks can publish the same live minute. This is rendering
         // coalescing only: explicit reference instants retain their exact ticks and Core receives the original time.
         var isLive = _controller.IsLive;
-        var timeSlot = isLive ? snapshot.InstantUtc.UtcTicks / TimeSpan.TicksPerMinute : snapshot.InstantUtc.UtcTicks;
-        var requestKey = new RenderRequestKey(selectedCity?.CityId, timeSlot, isLive, pixelWidth, pixelHeight);
+        var timeSlot = monthRequest is not null ? 0
+            : isLive ? snapshot.InstantUtc.UtcTicks / TimeSpan.TicksPerMinute : snapshot.InstantUtc.UtcTicks;
+        var requestKey = new RenderRequestKey(selectedCity?.CityId, timeSlot, isLive && monthRequest is null, pixelWidth, pixelHeight, monthRequest);
         if (requestKey == _pendingRender)
         {
             return;
@@ -428,7 +487,7 @@ internal sealed partial class CelestialWindow : Window
         _projectionCancellation = cancellation;
         _pendingRender = requestKey;
         // A live refresh or resize can retain the previous image for the same city and instant.
-        var retainContent = _displayedRender is { } displayed && displayed.CityId == requestKey.CityId
+        var retainContent = monthRequest is null && _displayedRender is { Month: null } displayed && displayed.CityId == requestKey.CityId
             && displayed.IsLive == isLive && (isLive || displayed.TimeSlot == timeSlot);
         EmptyState.Visibility = Visibility.Collapsed;
         if (!retainContent)
@@ -451,7 +510,18 @@ internal sealed partial class CelestialWindow : Window
         LoadingIndicator.Visibility = retainContent ? Visibility.Collapsed : Visibility.Visible;
         try
         {
-            if (isMap)
+            if (monthRequest is not null)
+            {
+                var result = await _application.GetCelestialMonthAsync(monthRequest, cancellation.Token);
+                cancellation.Token.ThrowIfCancellationRequested();
+                if (!result.Succeeded || result.Value is null)
+                {
+                    ShowFailure(result.MessageKey);
+                    return;
+                }
+                MonthCalendar.SetEvents(result.Value);
+            }
+            else if (isMap)
             {
                 var center = snapshot.Map.Cities.FirstOrDefault(city => city.CityId == selectedCity?.CityId);
                 var request = new CelestialMapRequest(snapshot.InstantUtc,
@@ -475,9 +545,8 @@ internal sealed partial class CelestialWindow : Window
             else
             {
                 // Core returns observer positions and city-local event times. No UI astronomy or time-zone I/O is required.
-                var result = await _application.GetCelestialAsync(
-                    new CelestialRequest(selectedCity!.CityId, snapshot.InstantUtc,
-                        IncludeSatellites: _windowKey == WindowStateKeys.LocalSky), cancellation.Token);
+                var request = new CelestialRequest(selectedCity!.CityId, snapshot.InstantUtc) { IncludeAgenda = !isLocalSky };
+                var result = await _application.GetCelestialAsync(request, cancellation.Token);
                 cancellation.Token.ThrowIfCancellationRequested();
                 if (!result.Succeeded || result.Value is null)
                 {
@@ -485,15 +554,26 @@ internal sealed partial class CelestialWindow : Window
                     return;
                 }
 
-                if (_windowKey == WindowStateKeys.LocalSky)
+                if (isLocalSky)
                 {
-                    _skySnapshot = result.Value;
-                    SkyControl.ShowPlanets = PlanetsVisibilitySwitch.IsOn;
-                    SkyControl.ShowConstellations = ConstellationsVisibilitySwitch.IsOn;
-                    SkyControl.Apply(result.Value, _strings);
-                    SkyControl.Visibility = Visibility.Visible;
-                    RenderBodies(result.Value);
-                    SetStatus(result.Value.SunAltitudeDegrees >= 0d ? "Celestial.Sky.DaylightNote" : "Celestial.Sky.NightNote");
+                    ShowLocalSky(result.Value);
+                    _displayedRender = requestKey;
+                    LoadingIndicator.IsActive = false;
+                    LoadingIndicator.Visibility = Visibility.Collapsed;
+
+                    // The chart is available before the optional orbital data completes.
+                    var enriched = await _application.GetCelestialAsync(
+                        request with { IncludeSatellites = true }, cancellation.Token);
+                    cancellation.Token.ThrowIfCancellationRequested();
+                    if (enriched.Succeeded && enriched.Value is { Satellites.Count: > 0 } enrichedSky)
+                    {
+                        ShowLocalSky(enrichedSky);
+                    }
+                    else if (!enriched.Succeeded)
+                    {
+                        ApplicationErrorService.Record(
+                            new InvalidOperationException($"Optional satellite projection failed ({enriched.Code})."), "LocalSkySatellites");
+                    }
                 }
                 else
                 {
@@ -514,7 +594,14 @@ internal sealed partial class CelestialWindow : Window
         {
             if (!_closed && !cancellation.IsCancellationRequested)
             {
-                ShowFailure("Celestial.Unavailable", exception);
+                if (isLocalSky && _displayedRender == requestKey)
+                {
+                    ApplicationErrorService.Record(exception, "LocalSkySatellites");
+                }
+                else
+                {
+                    ShowFailure("Celestial.Unavailable", exception);
+                }
             }
         }
         finally
@@ -531,6 +618,18 @@ internal sealed partial class CelestialWindow : Window
                 }
             }
         }
+    }
+
+    /// <summary>Applies the local sky and its horizon list for the current projection.</summary>
+    private void ShowLocalSky(CelestialSnapshot snapshot)
+    {
+        _skySnapshot = snapshot;
+        SkyControl.ShowPlanets = PlanetsVisibilitySwitch.IsOn;
+        SkyControl.ShowConstellations = ConstellationsVisibilitySwitch.IsOn;
+        SkyControl.Apply(snapshot, _strings);
+        SkyControl.Visibility = Visibility.Visible;
+        RenderBodies(snapshot);
+        SetStatus(snapshot.SunAltitudeDegrees >= 0d ? "Celestial.Sky.DaylightNote" : "Celestial.Sky.NightNote");
     }
 
     /// <summary>Scrolls the visible celestial-body cards backward.</summary>
@@ -1157,6 +1256,10 @@ internal sealed partial class CelestialWindow : Window
         _skySnapshot = null;
         SkyControl.Visibility = Visibility.Collapsed;
         AgendaScroll.Visibility = Visibility.Collapsed;
+        if (_windowKey == WindowStateKeys.AstronomyAgenda)
+        {
+            MonthCalendar.SetEvents(null);
+        }
         EarthControl.Visibility = Visibility.Collapsed;
         BodyItems.Children.Clear();
         StatusText.Text = string.Empty;
@@ -1168,6 +1271,7 @@ internal sealed partial class CelestialWindow : Window
     {
         _closed = true;
         Closed -= CelestialWindow_Closed;
+        MonthCalendar.MonthsChanged -= MonthCalendar_MonthsChanged;
         _resizeTimer.Stop();
         _resizeTimer.Tick -= ResizeTimer_Tick;
         // Invalidate the render owner before cancellation can resume an awaiting UI continuation.
@@ -1192,7 +1296,8 @@ internal sealed partial class CelestialWindow : Window
     private string T(string key) => _strings.Translate(key);
 
     /// <summary>Identifies equivalent city, time, and geometry requests for projection coalescing.</summary>
-    private sealed record RenderRequestKey(string? CityId, long TimeSlot, bool IsLive, int PixelWidth, int PixelHeight);
+    private sealed record RenderRequestKey(
+        string? CityId, long TimeSlot, bool IsLive, int PixelWidth, int PixelHeight, CelestialMonthRequest? Month);
 
     #endregion
 }

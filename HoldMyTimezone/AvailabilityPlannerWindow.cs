@@ -44,8 +44,8 @@ internal sealed class AvailabilityPlannerWindow : Window
     /// <summary>Requests the application's global weather settings.</summary>
     internal event Action? WeatherSettingsRequested;
 
-    /// <summary>Refreshes weather while retaining the current reference and viewport.</summary>
-    internal Task RefreshWeatherAsync() => RefreshAsync();
+    /// <summary>Refreshes the timetable while retaining the current reference and viewport.</summary>
+    internal Task RefreshProjectionAsync() => RefreshAsync();
 
     /// <summary>Refreshes the timetable after the shared city selection changes.</summary>
     internal Task RefreshCitiesAsync(WorldClockSnapshot snapshot)

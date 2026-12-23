@@ -16,8 +16,8 @@ The world-city catalog and bundled holiday/saint catalog are local. Optional cur
 
 Weather credentials use the Windows user/process environment variable `HOLDMYTIMEZONE_OPENWEATHER_API_KEY`. They are not saved in the preference file, command arguments or logs.
 
-## Logs and optional error reports
+## Logs and crash reports
 
-The app keeps local diagnostic logs for startup, persistence, interop and unexpected failures. Log-sharing actions create a bounded, redacted copy only when you request them. Optional Sentry reporting is configured through `HOLDMYTIMEZONE_SENTRY_DSN`; default personal-information collection is disabled and events pass through the app's sanitizer. No configured DSN means that reporting is disabled.
+The app keeps local diagnostic logs for startup, persistence, interop and unexpected failures. Log-sharing actions create a bounded, redacted copy only when you request them. By default, the app attempts to send terminal startup failures and unhandled process crashes to Sentry. Delivery depends on network availability. Reports contain the error type, operation, method and module names, app version, operating system, architecture and time; they do not include the exception message, local logs or activity data. Handled errors remain local. Sentry receives the request and may see its source IP address. Set `VIBEWARE_ERROR_REPORTING=off` to disable remote reports. The project destination is set at build time.
 
 The public [privacy policy](https://umbertogiacobbi.biz/privacy/) and [terms](https://umbertogiacobbi.biz/terms/) remain separate from these implementation notes. See [third-party notices](../THIRD_PARTY_NOTICES.md) for dependency and data-source attribution.

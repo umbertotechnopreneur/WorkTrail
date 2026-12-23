@@ -197,6 +197,7 @@ $release = [ordered]@{
 $utf8 = [Text.UTF8Encoding]::new($false)
 [IO.File]::WriteAllText((Join-Path $stage 'release.json'), ($release | ConvertTo-Json -Depth 5) + "`n", $utf8)
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Install-HoldMyTimezoneRelease.ps1') -Destination (Join-Path $stage 'Install.ps1')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'packaging/WindowsDotNetRuntime.ps1') -Destination $stage
 foreach ($notice in @('LICENSE', 'TRADEMARKS.md', 'THIRD_PARTY_NOTICES.md')) {
     Copy-Item -LiteralPath (Join-Path $repositoryRoot $notice) -Destination (Join-Path $stage $notice)
 }

@@ -18,32 +18,18 @@
 
 namespace HoldMyTimezone.Application;
 
-/// <summary>Contains process-local observability configuration; it is never persisted or exposed over IPC.</summary>
-public sealed record ObservabilityConfiguration(
-    string? LogDirectory,
-    string? SentryDsn,
-    string SentryEnvironment,
-    string SentryStatus);
+/// <summary>Contains the available process-local logging directory.</summary>
+public sealed record ObservabilityConfiguration(string? LogDirectory);
 
 /// <summary>Resolves environment and writable-directory concerns for the Windows logging composition root.</summary>
 public sealed class ObservabilityConfigurationService
 {
 
     #region Methods and properties
-    /// <summary>Loads and validates optional observability inputs without allowing failures to block startup.</summary>
+    /// <summary>Loads the local logging configuration without allowing failures to block startup.</summary>
     public ObservabilityConfiguration Load()
     {
-        var logDirectory = PrepareLogDirectory();
-        var sentryDsn = ResolveSentryDsn(ReadEnvironmentVariable("HOLDMYTIMEZONE_SENTRY_DSN"), out var invalidDsn);
-        var sentryEnvironment = ResolveSentryEnvironment(ReadEnvironmentVariable("HOLDMYTIMEZONE_SENTRY_ENVIRONMENT"), out var invalidEnvironment);
-        var invalidConfiguration = invalidDsn || invalidEnvironment;
-        if (invalidConfiguration)
-        {
-            sentryDsn = null;
-        }
-
-        var sentryStatus = invalidConfiguration ? "invalid" : sentryDsn is null ? "disabled" : "enabled";
-        return new ObservabilityConfiguration(logDirectory, sentryDsn, sentryEnvironment, sentryStatus);
+        return new ObservabilityConfiguration(PrepareLogDirectory());
     }
 
     #endregion
@@ -79,46 +65,6 @@ public sealed class ObservabilityConfigurationService
         {
             return null;
         }
-    }
-
-    /// <summary>Validates the optional telemetry endpoint and reports malformed configuration separately.</summary>
-    private static string? ResolveSentryDsn(string? value, out bool invalid)
-    {
-        invalid = false;
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return null;
-        }
-
-        try
-        {
-            invalid = !Uri.TryCreate(value, UriKind.Absolute, out var uri)
-                || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)
-                || string.IsNullOrWhiteSpace(uri.Host)
-                || string.IsNullOrWhiteSpace(uri.UserInfo.Split(':', 2)[0])
-                || string.IsNullOrWhiteSpace(uri.Segments.LastOrDefault()?.Trim('/'));
-        }
-        catch (Exception exception) when (exception is UriFormatException or InvalidOperationException)
-        {
-            invalid = true;
-        }
-
-        return invalid ? null : value.Trim();
-    }
-
-    /// <summary>Accepts a bounded environment label or uses the development default.</summary>
-    private static string ResolveSentryEnvironment(string? value, out bool invalid)
-    {
-        invalid = false;
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return "development";
-        }
-
-        var candidate = value.Trim();
-        invalid = candidate.Length > 64
-            || !candidate.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.');
-        return invalid ? "development" : candidate;
     }
 
     #endregion

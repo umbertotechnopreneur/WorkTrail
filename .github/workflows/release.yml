@@ -108,7 +108,14 @@ jobs:
         run: |
           ./scripts/Test-PortableReleasePackaging.ps1
 
-      - name: Publish portable application with bundled runtimes
+      - name: Restore the selected Windows target
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $runtime = "win-$($env:RELEASE_PLATFORM.ToLowerInvariant())"
+          dotnet restore ./HoldMyTimezone/HoldMyTimezone.csproj --runtime $runtime "-p:Platform=$env:RELEASE_PLATFORM" -p:SelfContained=false -p:WindowsAppSDKSelfContained=false
+          if ($LASTEXITCODE -ne 0) { throw 'Dependency restore failed.' }
+
+      - name: Publish framework-dependent portable application
         run: |
           $ErrorActionPreference = 'Stop'
           ./scripts/HoldMyTimezone.ps1 -Action PublishUnpackaged -Platform $env:RELEASE_PLATFORM -ReleaseVersion $env:RELEASE_VERSION -PublishOutputPath "./artifacts/portable-publish/$env:RELEASE_PLATFORM"
@@ -174,7 +181,10 @@ jobs:
           @"
           Portable ZIP preparation build for HoldMyTimezone $env:RELEASE_VERSION (x64 and ARM64).
 
-          Portable ZIPs can be extracted and run through HoldMyTimezone.exe and include .NET and Windows App SDK.
+          Windows 11 x64 and ARM64 portable ZIPs require a compatible shared Microsoft .NET 10 Runtime.
+          Install the matching architecture from https://dotnet.microsoft.com/en-us/download/dotnet/10.0.
+          A compatible Windows App Runtime is also required: https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads.
+          Users with compatible runtimes can extract and run HoldMyTimezone.exe immediately.
           Application data remains in LocalAppData.
           Every ZIP includes payload checksums and an adjacent archive checksum.
           Clean-machine portable-launch checks remain required before public publication.

@@ -251,7 +251,11 @@ if (@($dependencies.Keys | Where-Object { $_ -cnotin $requiredNames }).Count -gt
     throw 'The release contains framework packages that the application does not declare.'
 }
 
-# All validation is complete. Deployment errors terminate; package trust is never changed.
+$runtimeCheck = Resolve-ReleaseFile 'WindowsDotNetRuntime.ps1'
+. $runtimeCheck
+Assert-VibeWareMsixDotNetRuntime -PackagePath $packagePath -ExecutableName 'HoldMyTimezone' -ProductName 'HoldMyTimezone'
+
+# Deployment errors terminate; package trust is never changed.
 $installArguments = @{ Path = $packagePath; ForceTargetApplicationShutdown = $ForceApplicationShutdown; ErrorAction = 'Stop' }
 if ($dependencyPaths.Count -gt 0) {
     $installArguments.DependencyPath = $dependencyPaths.ToArray()

@@ -78,6 +78,8 @@ param(
     [string]$InstallerOutputPath,
     [string]$PackageOutputPath,
     [string]$PublishOutputPath,
+    [ValidateSet('Local', 'Release')]
+    [string]$SigningChannel = 'Local',
     [string]$ReleaseVersion = $env:HOLDMYTIMEZONE_RELEASE_VERSION,
     [switch]$Unsigned,
     [ValidateSet('Menu', 'Preflight', 'Protect', 'Reveal', 'Copy', 'PrintAndCopy', 'Inspect', 'SetupSlot', 'MigrateCredentialXml')]
@@ -116,9 +118,10 @@ if ($PSBoundParameters.ContainsKey('ReleaseVersion') -and [string]::IsNullOrEmpt
 }
 
 if (-not [string]::IsNullOrEmpty($ReleaseVersion)) {
-    if ($ReleaseVersion -cnotmatch '^(?<major>[1-9][0-9]{0,4})\.(?<minor>0|[1-9][0-9]{0,4})\.(?<patch>0|[1-9][0-9]{0,4})(?:\.(?<revision>0|[1-9][0-9]{0,4}))?$' -or
+    if ($ReleaseVersion -cnotmatch '^(?<major>0|[1-9][0-9]{0,4})\.(?<minor>0|[1-9][0-9]{0,4})\.(?<patch>0|[1-9][0-9]{0,4})(?:\.(?<revision>0|[1-9][0-9]{0,4}))?$' -or
         [int]$Matches.major -gt 65534 -or [int]$Matches.minor -gt 65534 -or [int]$Matches.patch -gt 65534 -or
-        (-not [string]::IsNullOrEmpty($Matches['revision']) -and [int]$Matches['revision'] -gt 65534)) {
+        (-not [string]::IsNullOrEmpty($Matches['revision']) -and [int]$Matches['revision'] -gt 65534) -or
+        ([int]$Matches.major -eq 0 -and $Action -notin @('PublishUnpackaged', 'BuildInfo'))) {
         throw 'ReleaseVersion must be X.Y.Z or X.Y.Z.W with each component in the MSIX range and without leading zeros.'
     }
 
@@ -628,6 +631,7 @@ function Invoke-HoldMyTimezoneBuild {
         (Join-Path $script:RepositoryRoot 'HoldMyTimezone.slnx'),
         '--configuration',
         $Configuration,
+        '--no-restore',
         "-p:Platform=$Platform"
     )
     if ($WarnAsError) {
@@ -650,6 +654,8 @@ function Invoke-HoldMyTimezoneTest {
         (Join-Path $script:RepositoryRoot 'HoldMyTimezone.slnx'),
         '--configuration',
         $Configuration,
+        '--no-build',
+        '--no-restore',
         "-p:Platform=$Platform"
     )
     if ($WarnAsError) {
@@ -1111,15 +1117,13 @@ function Invoke-HoldMyTimezoneUnpackagedPublish {
         '-r',
         $runtime,
         '--self-contained',
-        'true',
-        '-p:WindowsAppSDKSelfContained=true',
+        'false',
+        '-p:WindowsAppSDKSelfContained=false',
+        '--no-restore',
         '--output',
         $publishDirectory
     )
 
-    if ($SkipRestore) {
-        $arguments += '--no-restore'
-    }
     if (-not [string]::IsNullOrEmpty($ReleaseVersion)) {
         $arguments += @("-p:HoldMyTimezoneReleaseVersion=$ReleaseVersion", "-p:Version=$ReleaseVersion")
     }
@@ -1127,6 +1131,11 @@ function Invoke-HoldMyTimezoneUnpackagedPublish {
     Invoke-NativeCommand -FilePath 'dotnet' -Arguments $arguments
     if (-not (Test-Path -LiteralPath (Join-Path $publishDirectory 'HoldMyTimezone.exe') -PathType Leaf)) {
         throw 'Unpackaged publish completed without producing HoldMyTimezone.exe.'
+    }
+    if ($IsWindows -and $SigningChannel -eq 'Release') {
+        & (Join-Path $script:RepositoryRoot 'scripts/packaging/Sign-VibeWareOfficialFile.ps1') -Path (Join-Path $publishDirectory 'HoldMyTimezone.exe')
+    } elseif ($IsWindows -and $env:GITHUB_ACTIONS -ne 'true') {
+        & (Join-Path $script:RepositoryRoot 'scripts/packaging/Sign-VibeWareDevelopmentFile.ps1') -Path (Join-Path $publishDirectory 'HoldMyTimezone.exe') -Publisher 'CN=Umberto Giacobbi'
     }
     Write-Host "Portable application files ready: $publishDirectory" -ForegroundColor Green
 }
@@ -1340,18 +1349,6 @@ function Invoke-HoldMyTimezoneDebugMsixInstall {
         throw 'The signing certificate must be trusted and usable for code signing.'
     }
 
-    $artifactsRoot = [System.IO.Path]::GetFullPath((Join-Path $script:RepositoryRoot 'artifacts'))
-    $repositoryPrefix = $script:RepositoryRoot.TrimEnd([System.IO.Path]::DirectorySeparatorChar) + [System.IO.Path]::DirectorySeparatorChar
-    if (-not $artifactsRoot.StartsWith($repositoryPrefix, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Refusing to delete an artifacts path outside the repository: $artifactsRoot"
-    }
-    if (Test-Path -LiteralPath $artifactsRoot) {
-        if (((Get-Item -LiteralPath $artifactsRoot -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-            throw "Refusing to delete a linked artifacts directory: $artifactsRoot"
-        }
-        Remove-Item -LiteralPath $artifactsRoot -Recurse -Force
-    }
-
     if ([string]::IsNullOrWhiteSpace($PackageOutputPath)) {
         $invocationId = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
         $script:PackageOutputPath = Join-Path $script:RepositoryRoot "artifacts\msix\debug\$ReleaseVersion\$($Platform.ToLowerInvariant())\$invocationId"
@@ -1361,6 +1358,8 @@ function Invoke-HoldMyTimezoneDebugMsixInstall {
     try {
         Invoke-HoldMyTimezoneMsixPackage
         $packageFile = Get-HoldMyTimezonePackageFile
+        . (Join-Path $script:RepositoryRoot 'scripts/packaging/WindowsDotNetRuntime.ps1')
+        Assert-VibeWareMsixDotNetRuntime -PackagePath $packageFile.FullName -ExecutableName 'HoldMyTimezone' -ProductName 'HoldMyTimezone'
         Add-AppxPackage -Path $packageFile.FullName -ForceUpdateFromAnyVersion -ForceApplicationShutdown -ErrorAction Stop
 
         $registered = Get-AppxPackage -Name $packageName

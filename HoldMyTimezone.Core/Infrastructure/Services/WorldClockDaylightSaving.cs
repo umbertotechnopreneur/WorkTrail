@@ -16,9 +16,11 @@
  *
  * VBWR E */
 
+using NodaTime;
+
 namespace HoldMyTimezone.Services;
 
-/// <summary>Resolves the end of the active DST period using the installed time-zone rules.</summary>
+/// <summary>Resolves the end of the active DST period using historical time-zone rules.</summary>
 internal static class WorldClockDaylightSaving
 {
 
@@ -27,6 +29,38 @@ internal static class WorldClockDaylightSaving
     internal static DateTimeOffset? FindEnd(TimeZoneInfo timeZone, DateTimeOffset instant)
     {
         ArgumentNullException.ThrowIfNull(timeZone);
+        DateTimeZone? iana = null;
+        try
+        {
+            iana = TimeZoneRules.GetZone(timeZone);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            // Custom in-memory zones do not have IANA identifiers and retain their own rules.
+        }
+
+        if (iana is not null)
+        {
+            var current = iana.GetZoneInterval(Instant.FromDateTimeOffset(instant));
+            if (!TimeZoneRules.IsDaylightSavingTime(Instant.FromDateTimeOffset(instant), iana))
+            {
+                return null;
+            }
+
+            while (current.HasEnd)
+            {
+                var next = iana.GetZoneInterval(current.End);
+                if (!TimeZoneRules.IsDaylightSavingTime(current.End, iana))
+                {
+                    return current.End.InZone(iana).ToDateTimeOffset();
+                }
+
+                current = next;
+            }
+
+            return null;
+        }
+
         if (!timeZone.IsDaylightSavingTime(instant))
         {
             return null;

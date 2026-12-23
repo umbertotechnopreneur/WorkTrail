@@ -43,14 +43,14 @@ internal sealed class OpenWindowVisibilityService(IOpenWindowVisibilityInterop? 
         if (handles.Any(handle => handle == 0 || handle == request.MainWindowHandle)
             || handles.Distinct().Count() != handles.Length)
         {
-            throw new ArgumentException("Open peer window handles must be nonzero, unique, and exclude the main window.", nameof(request));
+            throw new ArgumentException("Open peer window handles must be nonzero, unique, and exclude the foreground window.", nameof(request));
         }
 
         cancellationToken.ThrowIfCancellationRequested();
         var main = _interop.Read(request.MainWindowHandle);
         if (main is null || !CanReveal(request.MainWindowHandle, main.Identity))
         {
-            // Activation can end while IPC is in flight. A disabled main also indicates an active modal dialog.
+            // Activation can end while IPC is in flight. A disabled foreground window indicates an active modal dialog.
             return 0;
         }
 
@@ -85,6 +85,11 @@ internal sealed class OpenWindowVisibilityService(IOpenWindowVisibilityInterop? 
             {
                 if (!peer.Visible || peer.Minimized)
                 {
+                    if (request.VisiblePeersOnly)
+                    {
+                        continue;
+                    }
+
                     if (!CanReveal(request.MainWindowHandle, main.Identity))
                     {
                         break;
@@ -98,8 +103,8 @@ internal sealed class OpenWindowVisibilityService(IOpenWindowVisibilityInterop? 
                     break;
                 }
 
-                // Existing always-on-top choices keep their own band; ordinary peers stay below the main window.
-                _interop.PlaceWithoutActivation(handle, insertAfter, preserveZOrder: peer.Topmost);
+                // Existing always-on-top choices keep their own band; ordinary peers stay below the foreground window.
+                _interop.PlaceWithoutActivation(handle, insertAfter, preserveZOrder: peer.Topmost, showWindow: !request.VisiblePeersOnly);
                 if (!peer.Topmost)
                 {
                     insertAfter = handle;
@@ -120,7 +125,7 @@ internal sealed class OpenWindowVisibilityService(IOpenWindowVisibilityInterop? 
 
     #region Implementation
 
-    /// <summary>Checks that the expected main window still owns foreground activation.</summary>
+    /// <summary>Checks that the expected window still owns foreground activation.</summary>
     private bool CanReveal(long mainHandle, NativeWindowIdentity expectedIdentity) =>
         _interop.ForegroundWindow == mainHandle
         && _interop.Read(mainHandle) is { Enabled: true, Visible: true, Minimized: false } main
@@ -156,7 +161,7 @@ internal interface IOpenWindowVisibilityInterop
     /// <summary>Shows a hidden window or restores a minimized window without activating it.</summary>
     void ShowWithoutActivation(long handle, bool minimized);
     /// <summary>Raises a peer without activation, movement, resizing, or changing an existing topmost preference.</summary>
-    void PlaceWithoutActivation(long handle, long insertAfter, bool preserveZOrder);
+    void PlaceWithoutActivation(long handle, long insertAfter, bool preserveZOrder, bool showWindow);
 
     #endregion
 
@@ -233,10 +238,14 @@ internal sealed class NativeOpenWindowVisibilityInterop : IOpenWindowVisibilityI
     }
 
     /// <inheritdoc />
-    public void PlaceWithoutActivation(long handle, long insertAfter, bool preserveZOrder)
+    public void PlaceWithoutActivation(long handle, long insertAfter, bool preserveZOrder, bool showWindow)
     {
         // Asynchronous positioning avoids blocking the UI thread when this facade is served through IPC.
-        var flags = SwpNoMove | SwpNoSize | SwpNoActivate | SwpShowWindow | SwpNoOwnerZOrder | SwpAsyncWindowPos;
+        var flags = SwpNoMove | SwpNoSize | SwpNoActivate | SwpNoOwnerZOrder | SwpAsyncWindowPos;
+        if (showWindow)
+        {
+            flags |= SwpShowWindow;
+        }
         if (preserveZOrder)
         {
             flags |= SwpNoZOrder;

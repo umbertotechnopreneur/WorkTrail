@@ -44,6 +44,7 @@ public static class Program
     [STAThread]
     public static void Main(string[] arguments)
     {
+        using var reporting = ApplicationErrorService.EnableRemoteReporting();
         // Register managed failure boundaries before WinRT, services or the XAML application can fail.
         AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
         TaskScheduler.UnobservedTaskException += TaskScheduler_UnobservedTaskException;
@@ -65,7 +66,7 @@ public static class Program
     {
         var exception = eventArgs.ExceptionObject as Exception
             ?? new InvalidOperationException("The runtime reported an unknown unhandled failure.");
-        ApplicationErrorService.Report(exception, "AppDomain");
+        ApplicationErrorService.Report(exception, eventArgs.IsTerminating ? "AppDomain" : "AppDomainNonTerminating");
     }
 
     /// <summary>Reports unobserved task failures without turning error reporting into another process failure.</summary>
@@ -99,9 +100,15 @@ public static class Program
             mainInstance.Activated += MainInstance_Activated;
         }
 
+        DispatcherQueue? dispatcher = null;
+        using var memoryWatchdog = new VibeWare.MemoryProtection.ProcessMemoryWatchdog(
+            "HoldMyTimezone", Tools.Widgets.VibeWareDiagnostics.GetLogDirectory("HoldMyTimezone"), 1_500_000_000,
+            () => Volatile.Read(ref dispatcher)?.TryEnqueue(() => _application?.RequestMemoryShutdown()),
+            showWindowsNotice: true);
         Microsoft.UI.Xaml.Application.Start(_ =>
         {
-            var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
+            var queue = DispatcherQueue.GetForCurrentThread();
+            var context = new DispatcherQueueSynchronizationContext(queue);
             SynchronizationContext.SetSynchronizationContext(context);
             var application = new App();
             lock (ActivationGate)
@@ -113,6 +120,7 @@ public static class Program
                     application.HandleRedirectedActivation(activation);
                 }
             }
+            Volatile.Write(ref dispatcher, queue);
         });
     }
 

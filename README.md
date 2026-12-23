@@ -21,7 +21,7 @@ HoldMyTimezone uses native **WinUI 3** windows. Keep the planner, world clocks, 
 
 ## Get HoldMyTimezone
 
-HoldMyTimezone targets **Windows 11 x64 and ARM64**. The Microsoft Store channel is separate from the [GitHub Releases](https://github.com/umbertotechnopreneur/HoldMyTimezone/releases) channel. GitHub release downloads use **portable ZIPs**: extract the complete archive and run `HoldMyTimezone.exe`. Keep its DLLs and resource folders together. Linux and macOS are source-only, without binaries or compatibility promises.
+HoldMyTimezone targets **Windows 11 x64 and ARM64**. The Microsoft Store channel is separate from [GitHub Releases](https://github.com/umbertotechnopreneur/HoldMyTimezone/releases). Portable ZIP and local per-user MSI packaging are being prepared. Extract a portable ZIP completely before running `HoldMyTimezone.exe`; keep its DLLs and resources together. A compatible shared Microsoft .NET 10 Runtime is required for the chosen architecture, and the shared Windows App Runtime is required for the framework-dependent Windows UI. Install these separately from [Microsoft .NET](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) and [Windows App SDK](https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads). Linux is source-only, without binary or compatibility promises.
 
 The next portable release is being prepared. Its publication and download availability are separate from the source features described here.
 
@@ -53,6 +53,8 @@ Weather, satellite data and space-weather information use external sources when 
 [`ExcelPlanner/`](ExcelPlanner/README.md) remains a separate availability-planning prototype. It includes the workbook, calendar CSVs, support scripts and source credits. It is not part of the app build or launcher.
 
 ## Build and contribute
+
+[Sentry build configuration](docs/sentry-build.md)
 
 The Windows views call `IHoldMyTimezoneApplication`. `HoldMyTimezone.Core` owns settings, astronomy and Windows integration; `HoldMyTimezone.Presentation` contains passive projection and window-state helpers. See [architecture](docs/ARCHITECTURE.md), [development](docs/DEVELOPMENT.md), [contributing](CONTRIBUTING.md) and [licenses](THIRD_PARTY_NOTICES.md).
 

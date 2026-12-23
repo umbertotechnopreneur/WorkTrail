@@ -277,8 +277,15 @@ public sealed class RuntimeClient : IHoldMyTimezoneApplication
         SendAsync<CelestialSnapshot>(RuntimeOperation.CelestialGetV1, request, cancellationToken);
 
     /// <inheritdoc />
+    public Task<OperationResult<CelestialMonth>> GetCelestialMonthAsync(CelestialMonthRequest request, CancellationToken cancellationToken) =>
+        SendAsync<CelestialMonth>(RuntimeOperation.CelestialMonthV1, request, cancellationToken, WorldClockQueryTimeout);
+
+    /// <inheritdoc />
     public Task<OperationResult<CelestialMapImage>> GetCelestialMapAsync(CelestialMapRequest request, CancellationToken cancellationToken) =>
         SendAsync<CelestialMapImage>(RuntimeOperation.CelestialMapV1, request, cancellationToken);
+    /// <inheritdoc />
+    public Task<OperationResult<WorldMapTextures>> GetWorldMapTexturesAsync(CancellationToken cancellationToken) =>
+        SendAsync<WorldMapTextures>(RuntimeOperation.WorldMapTexturesV1, null, cancellationToken);
     /// <inheritdoc />
     public Task<OperationResult<WorldClockSnapshot>> ConvertWorldClocksAsync(WorldClockConversionRequest request, CancellationToken cancellationToken) =>
         SendAsync<WorldClockSnapshot>(RuntimeOperation.WorldClocksConvertV2, request, cancellationToken);

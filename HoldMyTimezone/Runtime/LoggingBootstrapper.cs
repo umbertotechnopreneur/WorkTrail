@@ -19,9 +19,12 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Sentry;
 using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+using Tools.Widgets;
 using HoldMyTimezone.Application;
+using HoldMyTimezone.Services;
 
 namespace HoldMyTimezone.Runtime;
 
@@ -30,12 +33,48 @@ internal static class LoggingBootstrapper
 {
     #region Fields
 
+    internal const string SupportAppId = "HoldMyTimezone";
+
     private const int RetainedFileCount = 7;
     private static readonly TimeSpan RetainedFileTime = TimeSpan.FromDays(7);
-    private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(2);
     private static int _shutdownStarted;
 
     #endregion
+
+    /// <summary>Copies event metadata only, leaving task content and arbitrary messages in local logs.</summary>
+    private sealed class SupportEventSink(Logger logger) : ILogEventSink, IDisposable
+    {
+        /// <summary>Records category, event number and failure type without event payloads.</summary>
+        public void Emit(LogEvent entry)
+        {
+            var category = "HoldMyTimezone";
+            if (entry.Properties.TryGetValue("SourceContext", out var context)
+                && context is ScalarValue { Value: string name }
+                && name.StartsWith("HoldMyTimezone.", StringComparison.Ordinal)
+                && name.Length <= 180
+                && name.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '+'))
+            {
+                category = name;
+            }
+
+            entry.Properties.TryGetValue("EventId", out var eventId);
+            var eventNumber = (eventId as StructureValue)?.Properties
+                .FirstOrDefault(property => property.Name == "Id")?.Value as ScalarValue;
+            var number = eventNumber?.Value is int id ? id : 0;
+            if (entry.Exception is { } error)
+            {
+                logger.Write(entry.Level, "{Category:l} event {EventId} failed with {ErrorType:l} (0x{ErrorCode:X8})",
+                    category, number, error.GetType().Name, error.HResult);
+            }
+            else
+            {
+                logger.Write(entry.Level, "{Category:l} event {EventId}", category, number);
+            }
+        }
+
+        /// <summary>Flushes the separate support feed when the application logger closes.</summary>
+        public void Dispose() => logger.Dispose();
+    }
 
     #region Implementation
 
@@ -60,6 +99,8 @@ internal static class LoggingBootstrapper
                     retainedFileTimeLimit: RetainedFileTime,
                     shared: true,
                     flushToDiskInterval: TimeSpan.FromSeconds(1));
+                var supportLogger = VibeWareDiagnostics.CreateLogger(SupportAppId);
+                configuration.WriteTo.Sink(new SupportEventSink(supportLogger));
                 fileLoggingEnabled = true;
             }
         }
@@ -71,72 +112,39 @@ internal static class LoggingBootstrapper
 
         Log.Logger = configuration.CreateLogger();
 
-        var sentryDsn = resolved.SentryDsn;
-        var sentryStatus = resolved.SentryStatus;
-        ServiceProvider serviceProvider;
-        try
-        {
-            serviceProvider = BuildServiceProvider(sentryDsn, fileLoggingEnabled, sentryStatus, resolved.SentryEnvironment);
-        }
-        catch (Exception exception) when (sentryDsn is not null)
-        {
-            // A Sentry initialization fault must never disable the local console/file pipeline.
-            System.Diagnostics.Debug.WriteLine($"HoldMyTimezone Sentry logging unavailable: {exception.GetType().Name}");
-            serviceProvider = BuildServiceProvider(sentryDsn: null, fileLoggingEnabled, sentryStatus: "unavailable", resolved.SentryEnvironment);
-        }
-
-        if (resolved.SentryStatus == "invalid")
-        {
-            serviceProvider.GetRequiredService<ILoggerFactory>()
-                .CreateLogger(nameof(LoggingBootstrapper))
-                .LogWarning("Sentry is disabled because its DSN or environment configuration is malformed.");
-        }
+        // The process-wide crash reporter owns Sentry. Logging stays local so handled errors
+        // and automatically generated breadcrumbs cannot create a second remote channel.
+        var serviceProvider = BuildServiceProvider(fileLoggingEnabled, ApplicationErrorService.RemoteReportingStatus);
 
         AppDomain.CurrentDomain.ProcessExit += (_, _) => Shutdown(serviceProvider);
         return serviceProvider;
     }
 
-    /// <summary>Flushes remote events within a fixed budget and releases all logging providers.</summary>
-    internal static async Task ShutdownAsync(ServiceProvider serviceProvider)
+    /// <summary>Releases all local logging providers.</summary>
+    internal static Task ShutdownAsync(ServiceProvider serviceProvider)
     {
         if (Interlocked.Exchange(ref _shutdownStarted, 1) != 0)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         try
         {
-            if (SentrySdk.IsEnabled)
-            {
-                // CLI launches are short-lived; give queued remote events a bounded delivery window.
-                await SentrySdk.FlushAsync(ShutdownTimeout).ConfigureAwait(false);
-            }
+            serviceProvider.Dispose();
         }
         catch (Exception exception)
         {
-            // Network or SDK shutdown failures are diagnostic-only and must not delay process exit.
-            System.Diagnostics.Debug.WriteLine($"HoldMyTimezone Sentry flush unavailable: {exception.GetType().Name}");
+            System.Diagnostics.Debug.WriteLine($"HoldMyTimezone logging provider disposal unavailable: {exception.GetType().Name}");
         }
         finally
         {
-            try
-            {
-                serviceProvider.Dispose();
-            }
-            catch (Exception exception)
-            {
-                // Provider disposal is best-effort during process shutdown; local sinks still need closing.
-                System.Diagnostics.Debug.WriteLine($"HoldMyTimezone logging provider disposal unavailable: {exception.GetType().Name}");
-            }
-            finally
-            {
-                CloseLocalSinks();
-            }
+            CloseLocalSinks();
         }
+        return Task.CompletedTask;
     }
 
     /// <summary>Builds logging providers and resolves them immediately to detect initialization failures.</summary>
-    private static ServiceProvider BuildServiceProvider(string? sentryDsn, bool fileLoggingEnabled, string sentryStatus, string sentryEnvironment)
+    private static ServiceProvider BuildServiceProvider(bool fileLoggingEnabled, string sentryStatus)
     {
         var serviceProvider = new ServiceCollection()
             .AddSingleton(new ObservabilityHealth(
@@ -149,29 +157,12 @@ internal static class LoggingBootstrapper
                 builder.ClearProviders();
                 builder.SetMinimumLevel(LogLevel.Information);
                 builder.AddSerilog(Log.Logger, dispose: false);
-                if (!string.IsNullOrWhiteSpace(sentryDsn))
-                {
-                    builder.AddSentry(options =>
-                    {
-                        options.Dsn = sentryDsn;
-                        options.Environment = sentryEnvironment;
-                        options.Release = typeof(App).Assembly.GetName().Version?.ToString(3);
-                        options.IsGlobalModeEnabled = true;
-                        options.SendDefaultPii = false;
-                        options.MinimumBreadcrumbLevel = LogLevel.Information;
-                        options.MinimumEventLevel = LogLevel.Error;
-                        options.FlushTimeout = ShutdownTimeout;
-                        options.ShutdownTimeout = ShutdownTimeout;
-                        options.SetBeforeSend(SentryEventSanitizer.Sanitize);
-                        options.SetBeforeBreadcrumb(SentryEventSanitizer.SanitizeBreadcrumb);
-                    });
-                }
             })
             .BuildServiceProvider();
 
         try
         {
-            // Resolve providers now so any optional Sentry configuration fault can use the local-only fallback.
+            // Resolve logging providers before returning the application service provider.
             _ = serviceProvider.GetRequiredService<ILoggerFactory>();
             return serviceProvider;
         }

@@ -24,8 +24,8 @@ namespace HoldMyTimezone.Presentation;
 /// <summary>Describes the width projection for an equal-column world-clock surface.</summary>
 public sealed record WorldClockColumnsLayout(double MinimumWidth, double Width);
 
-/// <summary>Constrains reference-editor content inside the flyout border and the current XAML root.</summary>
-public sealed record WorldClockReferenceFlyoutBounds(double ContentWidth, double ContentMaxHeight);
+/// <summary>Describes the reference editor's size and offsets relative to the clock window.</summary>
+public sealed record WorldClockReferenceEditorBounds(double Width, double Height, double X, double Y);
 
 /// <summary>Describes the preferred and minimum logical bounds for a responsive world-clock surface.</summary>
 public sealed record WorldClockWindowSizing(
@@ -152,23 +152,24 @@ public sealed class WorldClockWindowLayoutState
             minimum.Width, minimum.Height);
     }
 
-    /// <summary>Reserves a 12-DIP root inset and the flyout border so neither axis can clip its content.</summary>
-    public static WorldClockReferenceFlyoutBounds CalculateReferenceFlyoutBounds(double rootWidth, double rootHeight)
+    /// <summary>Centers the editor over the clock window, even when the clock is shorter than the form.</summary>
+    public static WorldClockReferenceEditorBounds CalculateReferenceEditorBounds(double rootWidth, double rootHeight)
     {
-        if (!double.IsFinite(rootWidth) || rootWidth <= 26d)
+        const double horizontalMargin = 24d;
+        if (!double.IsFinite(rootWidth) || rootWidth <= horizontalMargin)
         {
             throw new ArgumentOutOfRangeException(nameof(rootWidth));
         }
 
-        if (!double.IsFinite(rootHeight) || rootHeight <= 26d)
+        if (!double.IsFinite(rootHeight) || rootHeight <= 0d)
         {
             throw new ArgumentOutOfRangeException(nameof(rootHeight));
         }
 
-        var contentWidth = Math.Min(480d, rootWidth - 24d) - 2d;
-        var contentMaxHeight = Math.Min(720d, rootHeight - 24d) - 2d;
+        var width = Math.Min(460d, rootWidth - horizontalMargin);
+        const double height = 344d;
 
-        return new(contentWidth, contentMaxHeight);
+        return new(width, height, (rootWidth - width) / 2d, (rootHeight - height) / 2d);
     }
 
     /// <summary>Preserves successfully restored manual bounds on the first populated snapshot.</summary>

@@ -32,21 +32,21 @@ public sealed class WorldClockWindowSurfaceContractTests
 {
     #region Implementation
 
-    /// <summary>Constrains the flyout presenter while keeping actions outside the scrolling fields.</summary>
+    /// <summary>Centers the popup over its owner while keeping actions outside the scrolling fields.</summary>
     [Fact]
-    public void ReferenceEditor_ConstrainsThePresenterAndScrollsFieldsWithoutHidingActions()
+    public void ReferenceEditor_CentersOverItsOwnerAndScrollsFieldsWithoutHidingActions()
     {
         var window = XDocument.Load(RepositoryFile("HoldMyTimezone", "WorldClockWindow.xaml"));
         var source = File.ReadAllText(RepositoryFile("HoldMyTimezone", "WorldClockWindow.xaml.cs"));
-        var presenterStyle = window.Descendants().Single(element => KeyValueOrNull(element) == "ReferenceInstantFlyoutPresenterStyle");
-        var flyout = window.Descendants().Single(element => HasName(element, "ReferenceInstantFlyout"));
-        var content = window.Descendants().Single(element => HasName(element, "ReferenceInstantFlyoutContent"));
+        var popup = window.Descendants().Single(element => HasName(element, "ReferenceInstantPopup"));
+        var content = window.Descendants().Single(element => HasName(element, "ReferenceInstantPopupContent"));
         var fields = window.Descendants().Single(element => HasName(element, "ReferenceInstantFieldsScroller"));
         var actions = window.Descendants().Single(element => HasName(element, "ReferenceInstantActions"));
 
-        Assert.Contains(presenterStyle.Elements(), element => element.Attribute("Property")?.Value == "MaxWidth" && element.Attribute("Value")?.Value == "480");
-        Assert.Equal("True", flyout.Attribute("ShouldConstrainToRootBounds")?.Value);
-        Assert.Equal("ReferenceInstantFlyout_Opening", flyout.Attribute("Opening")?.Value);
+        Assert.Equal("Popup", popup.Name.LocalName);
+        Assert.Equal("False", popup.Attribute("ShouldConstrainToRootBounds")?.Value);
+        Assert.Equal("True", popup.Attribute("IsLightDismissEnabled")?.Value);
+        Assert.Same(popup, content.Parent);
         Assert.Null(content.Attribute("Width"));
         Assert.Equal("Auto", fields.Attribute("VerticalScrollBarVisibility")?.Value);
         Assert.Equal("Disabled", fields.Attribute("HorizontalScrollMode")?.Value);
@@ -55,9 +55,9 @@ public sealed class WorldClockWindowSurfaceContractTests
         Assert.Contains(actions.Descendants(), element => HasName(element, "NowButton"));
         Assert.Contains(actions.Descendants(), element => HasName(element, "ApplyReferenceButton"));
         Assert.DoesNotContain(fields.Descendants(), element => HasName(element, "NowButton") || HasName(element, "ApplyReferenceButton"));
-        Assert.Contains("ReferenceInstantFlyoutContent.Width = bounds.ContentWidth;", source, StringComparison.Ordinal);
-        Assert.Contains("ReferenceInstantFlyoutContent.MaxHeight = bounds.ContentMaxHeight;", source, StringComparison.Ordinal);
-        Assert.Contains("UiLocalization.Apply(ReferenceInstantFlyoutContent, _strings);", source, StringComparison.Ordinal);
+        Assert.Contains("ReferenceInstantPopup.HorizontalOffset = bounds.X;", source, StringComparison.Ordinal);
+        Assert.Contains("ReferenceInstantPopup.VerticalOffset = bounds.Y;", source, StringComparison.Ordinal);
+        Assert.Contains("UiLocalization.Apply(ReferenceInstantPopupContent, _strings);", source, StringComparison.Ordinal);
         Assert.Contains("TextWrapping=\"Wrap\"", actions.ToString(), StringComparison.Ordinal);
 
         var date = window.Descendants().Single(element => HasName(element, "ReferenceDatePicker"));
@@ -177,17 +177,17 @@ public sealed class WorldClockWindowSurfaceContractTests
         Assert.Equal("Auto", scroller.Attribute("HorizontalScrollBarVisibility")?.Value);
         Assert.Equal("Enabled", scroller.Attribute("VerticalScrollMode")?.Value);
         Assert.Equal("ClockColumnsScroller_SizeChanged", scroller.Attribute("SizeChanged")?.Value);
-        Assert.Equal("DropDownButton", referenceInstant.Name.LocalName);
+        Assert.Equal("Button", referenceInstant.Name.LocalName);
         Assert.Equal("40", referenceInstant.Attribute("Height")?.Value);
         Assert.Equal("1", referenceInstant.Attribute("Grid.Column")?.Value);
         Assert.Null(referenceInstant.Attribute("Grid.ColumnSpan"));
         Assert.Equal("Stretch", referenceInstant.Attribute("HorizontalAlignment")?.Value);
         Assert.Equal("Center", referenceInstant.Attribute("VerticalAlignment")?.Value);
-        Assert.Contains(referenceInstant.Descendants(), element => element.Name.LocalName == "Flyout");
+        Assert.Equal("ReferenceInstantButton_Click", referenceInstant.Attribute("Click")?.Value);
         Assert.Contains(window.Descendants(), element => HasName(element, "ReferenceCityComboBox") && element.Name.LocalName == "ComboBox");
         Assert.Contains(window.Descendants(), element => HasName(element, "ReferenceDatePicker") && element.Name.LocalName == "CalendarDatePicker");
         Assert.Contains(window.Descendants(), element => HasName(element, "ReferenceTimePicker") && element.Name.LocalName == "TimePicker");
-        Assert.Contains(window.Descendants(), element => HasName(element, "ReferenceInstantFlyoutTitle") && element.Attribute("Tag")?.Value == "WorldClock.ReferenceInstant.Title");
+        Assert.Contains(window.Descendants(), element => HasName(element, "ReferenceInstantPopupTitle") && element.Attribute("Tag")?.Value == "WorldClock.ReferenceInstant.Title");
         Assert.Contains(window.Descendants(), element => HasName(element, "ReferenceTimeZoneText"));
         Assert.Contains(window.Descendants(), element => HasName(element, "NowButton"));
         Assert.Contains(window.Descendants(), element => HasName(element, "ApplyReferenceButton")
@@ -622,6 +622,7 @@ public sealed class WorldClockWindowSurfaceContractTests
         var mapSource = File.ReadAllText(RepositoryFile("HoldMyTimezone", "Controls", "WorldDayNightMapControl.xaml.cs"));
         var menuSource = File.ReadAllText(RepositoryFile("HoldMyTimezone", "Controls", "AstronomyWindowMenu.cs"));
         var contracts = File.ReadAllText(RepositoryFile("HoldMyTimezone.Core", "Application", "Contracts.cs"));
+        var application = File.ReadAllText(RepositoryFile("HoldMyTimezone.Core", "Application", "HoldMyTimezoneApplication.cs"));
         var service = File.ReadAllText(RepositoryFile("HoldMyTimezone.Core", "Infrastructure", "Services", "WorldClockService.cs"));
         var openButton = window.Descendants().Single(element => HasName(element, "WorldMapButton"));
         var mapControl = detachedWindow.Descendants().Single(element => HasName(element, "WorldMapControl"));
@@ -645,8 +646,12 @@ public sealed class WorldClockWindowSurfaceContractTests
         Assert.Contains("_worldMapWindow?.ApplySnapshot(snapshot, isLive);", appSource, StringComparison.Ordinal);
         Assert.Contains("WindowStateKeys.WorldMap", detachedSource, StringComparison.Ordinal);
         Assert.Contains("WorldMapLightingProjection.Sample(", mapSource, StringComparison.Ordinal);
-        Assert.Contains("DayMapAssetUri", mapSource, StringComparison.Ordinal);
-        Assert.Contains("NightMapAssetUri", mapSource, StringComparison.Ordinal);
+        Assert.Contains("WorldMapControl.Initialize(application);", detachedSource, StringComparison.Ordinal);
+        Assert.Contains("application.GetWorldMapTexturesAsync(CancellationToken.None)", mapSource, StringComparison.Ordinal);
+        Assert.Contains("LoadTextureAsync(textures.DayPng)", mapSource, StringComparison.Ordinal);
+        Assert.Contains("LoadTextureAsync(textures.NightPng)", mapSource, StringComparison.Ordinal);
+        Assert.Contains("world-map-day.png", application, StringComparison.Ordinal);
+        Assert.Contains("world-map-night.png", application, StringComparison.Ordinal);
         Assert.Contains("sample.DayTextureBlend", mapSource, StringComparison.Ordinal);
         Assert.Contains("sample.TwilightBlend", mapSource, StringComparison.Ordinal);
         Assert.Contains("LunarPhaseProjection.Create(projection.MoonPhaseAngleDegrees)", mapSource, StringComparison.Ordinal);

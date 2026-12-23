@@ -1,7 +1,7 @@
 # Third-Party Notices
 
-TrackMeUp's project-authored software and documentation are governed by the
-[MIT License](LICENSE), unless a file states otherwise. The TrackMeUp name and
+HoldMyTimezone's project-authored software and documentation are governed by the
+[MIT License](LICENSE), unless a file states otherwise. The HoldMyTimezone name and
 brand assets are governed separately by [the trademark and brand policy](TRADEMARKS.md).
 Each third-party component, data set, or asset retains its own license terms;
 this inventory does not relicense third-party material as MIT.
@@ -23,6 +23,15 @@ tracked `.csproj` files and distributed world-clock data/media assets.
 
 ## Runtime Dependencies
 
+[Noda Time 3.3.7](https://www.nuget.org/packages/NodaTime/3.3.7) provides
+time-zone calculations using TZDB 2026f and CLDR 49 Windows mappings. It is
+distributed under [Apache-2.0](https://licenses.nuget.org/Apache-2.0).
+Time-zone updates require updating this package; they do not arrive through
+Windows time-zone updates. The original package archive had SHA-256
+`19A0721939061E86911C01EFB044A148D5AD40558FE46FE5FD02BF5BAF81D243`.
+On 2026-12-04 Microsoft Defender scanned that archive and its extracted contents;
+both scans completed without detected threats.
+
 Added on 2026-10-22: [Microsoft.Graphics.Win2D 1.4.0](https://www.nuget.org/packages/Microsoft.Graphics.Win2D/1.4.0)
 provides the launcher's animated watercolor saturation. The NuGet binary is covered by
 the [Microsoft Win2D software license terms](https://www.microsoft.com/web/webpi/eula/eula_win2d_10012014.htm)
@@ -34,6 +43,8 @@ SHA-256 `E13866088B3C50205AAE36E9E4CB3C23B21D11C4B4590DDCBEAAFA9EA2C79F48`.
 Microsoft Defender scanned the staged archive and extracted files with
 `MpCmdRun.exe -Scan -ScanType 3 -File <staged-import-directory>` on 2026-10-22;
 the command completed with exit code 0 and reported no threats.
+
+Historical component names in the following inventory refer to the earlier TrackMeUp codebase; current dependencies are declared in the project files.
 
 | Package | Badges | License / terms | Used by |
 | --- | --- | --- | --- |

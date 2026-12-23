@@ -25,6 +25,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using HoldMyTimezone.Application;
@@ -32,6 +33,7 @@ using HoldMyTimezone.Controls;
 using HoldMyTimezone.Presentation;
 using HoldMyTimezone.Services;
 using Windows.Graphics;
+using VirtualKey = Windows.System.VirtualKey;
 
 namespace HoldMyTimezone;
 
@@ -172,7 +174,8 @@ public sealed partial class WorldClockWindow : Window
             presenter.IsAlwaysOnTop = appearance.AlwaysOnTop;
         }
         UiLocalization.Apply(RootGrid, _strings);
-        UiLocalization.Apply(ReferenceInstantFlyoutContent, _strings);
+        ReferenceInstantPopupContent.RequestedTheme = RootGrid.RequestedTheme;
+        UiLocalization.Apply(ReferenceInstantPopupContent, _strings);
         Title = T("WorldClock.Landmark");
         UpdateHeaderLayout();
         NowButton.Content = T("WorldClock.RestoreNow");
@@ -268,25 +271,52 @@ public sealed partial class WorldClockWindow : Window
         }
 
         UpdateHeaderLayout();
-        if (ReferenceInstantFlyout.IsOpen)
+        if (ReferenceInstantPopup.IsOpen)
         {
-            UpdateReferenceFlyoutConstraints();
+            UpdateReferencePopupBounds();
         }
 
         _titleBar.QueueLayoutUpdate();
     }
 
-    /// <summary>Constrains the reference editor before its flyout opens.</summary>
-    private void ReferenceInstantFlyout_Opening(object sender, object e) => UpdateReferenceFlyoutConstraints();
-
-    /// <summary>Keeps reference fields scrollable while preserving reachable flyout actions.</summary>
-    private void UpdateReferenceFlyoutConstraints()
+    /// <summary>Opens the reference editor over the center of the clock window.</summary>
+    private void ReferenceInstantButton_Click(object sender, RoutedEventArgs e)
     {
-        var bounds = WorldClockWindowLayoutState.CalculateReferenceFlyoutBounds(
+        UpdateReferencePopupBounds();
+        ReferenceInstantPopup.IsOpen = true;
+    }
+
+    /// <summary>Places keyboard focus on the first editable field.</summary>
+    private void ReferenceInstantPopup_Opened(object sender, object e) =>
+        ReferenceCityComboBox.Focus(FocusState.Programmatic);
+
+    /// <summary>Dismisses the editor and returns keyboard focus to its launch button.</summary>
+    private void ReferenceInstantPopupContent_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Escape)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        ReferenceInstantPopup.IsOpen = false;
+        ReferenceInstantButton.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>Centers the editor using the owner layout without shortening it to the clock viewport.</summary>
+    private void UpdateReferencePopupBounds()
+    {
+        if (RootGrid.ActualWidth <= 24d || RootGrid.ActualHeight <= 0d)
+        {
+            return;
+        }
+
+        var bounds = WorldClockWindowLayoutState.CalculateReferenceEditorBounds(
             RootGrid.ActualWidth, RootGrid.ActualHeight);
-        // Constrain the child as well as its presenter; only the fields scroll, leaving both actions reachable.
-        ReferenceInstantFlyoutContent.Width = bounds.ContentWidth;
-        ReferenceInstantFlyoutContent.MaxHeight = bounds.ContentMaxHeight;
+        ReferenceInstantPopupContent.Width = bounds.Width;
+        ReferenceInstantPopupContent.Height = bounds.Height;
+        ReferenceInstantPopup.HorizontalOffset = bounds.X;
+        ReferenceInstantPopup.VerticalOffset = bounds.Y;
     }
 
     /// <summary>Closes immediately while the composition root is already shutting down.</summary>
@@ -893,9 +923,9 @@ public sealed partial class WorldClockWindow : Window
     /// <summary>Queues geometry updates after the XAML root's scale or layout changes.</summary>
     private void XamlRoot_Changed(XamlRoot sender, XamlRootChangedEventArgs args)
     {
-        if (ReferenceInstantFlyout.IsOpen)
+        if (ReferenceInstantPopup.IsOpen)
         {
-            UpdateReferenceFlyoutConstraints();
+            UpdateReferencePopupBounds();
         }
 
         if (_columns.Count > 0)

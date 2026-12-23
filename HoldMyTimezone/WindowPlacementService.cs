@@ -75,9 +75,7 @@ internal sealed class WindowPlacementService : IDisposable
     private bool _closeSaveCompleted;
     private bool _shutdownPrepared;
     private bool _failureNotificationPending;
-    private bool _revealingOpenWindows;
     private bool? _showInTaskbar;
-    private readonly CancellationTokenSource _revealLifetime = new();
 
     #endregion
 
@@ -120,18 +118,28 @@ internal sealed class WindowPlacementService : IDisposable
     /// <summary>Lets the composition root report a failed native snap without interrupting free movement.</summary>
     internal static event Func<Window, Exception, Task>? SnappingFailed;
 
-    /// <summary>Lets the main player report a failed reveal without opening another activating dialog.</summary>
-    internal static event Action? RevealFailed;
+    /// <summary>Signals activation of a workspace surface so the app can raise its open peers.</summary>
+    internal static event Action<long>? WorkspaceWindowActivated;
 
     /// <summary>Snapshots the already-created peers on the UI dispatcher without reopening persisted workspace entries.</summary>
-    internal static IReadOnlyList<long> GetOpenPeerWindowHandles(long mainWindowHandle) => s_preservingWorkspace
+    internal static IReadOnlyList<long> GetOpenPeerWindowHandles(long foregroundWindowHandle) => s_preservingWorkspace
         ? []
         : ActivePlacements
             .Where(placement => !placement._disposed && placement._placementReady
                 && !placement._closeSaveStarted && !placement._shutdownPrepared
-                && placement._windowHandle.ToInt64() != mainWindowHandle)
+                && placement._windowHandle.ToInt64() != foregroundWindowHandle)
             .Select(placement => placement._windowHandle.ToInt64())
             .ToArray();
+
+    /// <summary>Restores a minimized window before giving it focus.</summary>
+    internal static void ActivateExisting(Window window)
+    {
+        if (window.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
+        {
+            presenter.Restore();
+        }
+        window.Activate();
+    }
 
     #endregion
 
@@ -253,59 +261,18 @@ internal sealed class WindowPlacementService : IDisposable
     private void Window_Closed(object sender, WindowEventArgs args) => Dispose();
 
     /// <summary>Updates window interaction state after native activation changes.</summary>
-    private async void Window_Activated(object sender, WindowActivatedEventArgs args)
+    private void Window_Activated(object sender, WindowActivatedEventArgs args)
     {
-        if (args.WindowActivationState != WindowActivationState.Deactivated)
-        {
-            ApplyTaskbarVisibility();
-        }
-        if (args.WindowActivationState == WindowActivationState.Deactivated
-            || _disposed || _closeSaveStarted || _shutdownPrepared || s_preservingWorkspace
-            || _revealingOpenWindows)
+        if (args.WindowActivationState == WindowActivationState.Deactivated)
         {
             return;
         }
 
-        var cancellationToken = _revealLifetime.Token;
-        _revealingOpenWindows = true;
-        try
+        ApplyTaskbarVisibility();
+        if (!_disposed && !_closeSaveStarted && !_shutdownPrepared && !s_preservingWorkspace
+            && _windowKey is not WindowStateKeys.Dialog and not WindowStateKeys.WorldClockCityPicker)
         {
-            // The clicked window anchors the group. Core raises peers without transferring foreground focus.
-            var activeHandle = _windowHandle.ToInt64();
-            var peers = GetOpenPeerWindowHandles(activeHandle);
-            if (peers.Count == 0)
-            {
-                return;
-            }
-            var result = await _application.RevealOpenWindowsAsync(
-                new WindowRevealRequest(activeHandle, peers), cancellationToken);
-            if (!result.Succeeded)
-            {
-                throw new InvalidOperationException($"Open windows could not be revealed ({result.Code}).");
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            // Closing this window cancels its pending reveal without affecting the active surface.
-        }
-        catch (Exception exception)
-        {
-            Trace.TraceError("Open window reveal failed. WindowKey={0} Exception={1}", _windowKey, exception);
-            if (!_disposed && !s_preservingWorkspace)
-            {
-                try
-                {
-                    RevealFailed?.Invoke();
-                }
-                catch (Exception notificationException)
-                {
-                    Trace.TraceError("Window reveal notification failed. Exception={0}", notificationException);
-                }
-            }
-        }
-        finally
-        {
-            _revealingOpenWindows = false;
+            WorkspaceWindowActivated?.Invoke(_windowHandle.ToInt64());
         }
     }
 
@@ -349,7 +316,20 @@ internal sealed class WindowPlacementService : IDisposable
         }
 
         args.Cancel = true;
-        if (_closeSaveStarted || s_preservingWorkspace)
+        await RequestCloseAsync();
+    }
+
+    /// <summary>Closes a widget through the same save path as its system close button.</summary>
+    internal static Task RequestCloseAsync(Window window)
+    {
+        var placement = ActivePlacements.SingleOrDefault(placement => ReferenceEquals(placement._window, window));
+        return placement?.RequestCloseAsync() ?? Task.CompletedTask;
+    }
+
+    /// <summary>Persists window state before closing through either the menu or the system caption.</summary>
+    private async Task RequestCloseAsync()
+    {
+        if (_disposed || _closeSaveStarted || _closeSaveCompleted || _shutdownPrepared || s_preservingWorkspace)
         {
             return;
         }
@@ -976,8 +956,6 @@ internal sealed class WindowPlacementService : IDisposable
         }
 
         _disposed = true;
-        _revealLifetime.Cancel();
-        _revealLifetime.Dispose();
         _root.Loaded -= Root_Loaded;
         _window.Closed -= Window_Closed;
         _window.Activated -= Window_Activated;

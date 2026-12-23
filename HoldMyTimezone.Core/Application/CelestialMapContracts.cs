@@ -28,6 +28,9 @@ public enum CelestialMapProjection
     Globe
 }
 
+/// <summary>Contains the encoded day and night images used by the world map.</summary>
+public sealed record WorldMapTextures(byte[] DayPng, byte[] NightPng);
+
 /// <summary>Requests an Earth image between 1900 and 2100 inclusive; coordinates are degrees, east-positive, and dimensions are pixels.</summary>
 public sealed record CelestialMapRequest(
     DateTimeOffset UtcNow,

@@ -63,10 +63,14 @@ internal sealed class WorldClockOptionsWindow : Window
         _options.RemoveRequested += async (_, args) =>
         {
             var result = await RunClockCommandAsync(() => _session.RemoveCityAsync(args.CityId, _sessionLifetime));
-            if (!_closed && result is { Succeeded: true, Value: not null })
+            if (result is { Succeeded: true, Value: not null })
             {
-                _dialogs.Notifications.ShowInfo(_notificationBanner,
-                    _strings.Translate("WorldClock.RemovedTitle"), _strings.Format("WorldClock.RemovedMessage", args.CityName));
+                await PublishCitySettingsAsync();
+                if (!_closed)
+                {
+                    _dialogs.Notifications.ShowInfo(_notificationBanner,
+                        _strings.Translate("WorldClock.RemovedTitle"), _strings.Format("WorldClock.RemovedMessage", args.CityName));
+                }
             }
         };
         _options.MoveUpRequested += async (_, args) => await RunClockCommandAsync(
@@ -103,7 +107,17 @@ internal sealed class WorldClockOptionsWindow : Window
             area.Y + (area.Height - height) / 2,
             width,
             height), display);
-        Activate();
+        ActivateFrom(openingWindow);
+    }
+
+    /// <summary>Keeps the settings above the widget that requested them, including a pinned widget.</summary>
+    internal void ActivateFrom(Window openingWindow)
+    {
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.IsAlwaysOnTop = openingWindow.AppWindow.Presenter is OverlappedPresenter { IsAlwaysOnTop: true };
+        }
+        WindowPlacementService.ActivateExisting(this);
     }
 
     /// <summary>Loads the city list when the settings are opened independently of the clock window.</summary>
@@ -157,6 +171,29 @@ internal sealed class WorldClockOptionsWindow : Window
             ApplicationErrorService.Record(exception, "WorldClockOptions");
             ShowFailure("WorldClock.CatalogUnavailable");
             return null;
+        }
+    }
+
+    /// <summary>Publishes the agenda observer committed with a clock removal.</summary>
+    private async Task PublishCitySettingsAsync()
+    {
+        try
+        {
+            var result = await _application.GetSettingsAsync(_sessionLifetime);
+            if (result.Succeeded && result.Value is { } settings)
+            {
+                SettingsSaved?.Invoke(settings);
+            }
+            else
+            {
+                ShowFailure(result.MessageKey);
+            }
+        }
+        catch (OperationCanceledException) when (_sessionLifetime.IsCancellationRequested) { }
+        catch (Exception exception)
+        {
+            ApplicationErrorService.Record(exception, "WorldClockOptionsCitySettings");
+            ShowFailure("Options.SaveError");
         }
     }
 

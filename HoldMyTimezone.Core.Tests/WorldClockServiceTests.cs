@@ -78,6 +78,20 @@ public sealed class WorldClockServiceTests
             Assert.Contains(catalog.Cities, city => city.Id == cityId && !city.IsCapital));
     }
 
+    /// <summary>All shipped city time zones resolve to the bundled historical database.</summary>
+    [Fact]
+    public void Catalog_AllTimeZonesResolveToHistoricalRules()
+    {
+        using var service = new WorldClockService(
+            RepositoryFile("HoldMyTimezone", "Assets", "WorldClocks", "world-clocks.sqlite3"));
+
+        foreach (var zoneId in service.GetCatalog().Cities.Select(city => city.TimeZoneId).Distinct())
+        {
+            var installedZone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
+            Assert.NotNull(TimeZoneRules.GetZone(installedZone));
+        }
+    }
+
     /// <summary>Checks the approved capital and regional city coverage in the shipped catalog.</summary>
     [Fact]
     public void Catalog_ContainsEveryEuropeanCapitalAndTenApprovedCitiesForUnitedStatesAustraliaAndRussia()
@@ -179,6 +193,27 @@ public sealed class WorldClockServiceTests
         Assert.Equal(TimeSpan.FromHours(23), spring.EndUtc - spring.StartUtc);
         Assert.Equal(new DateTimeOffset(2025, 11, 2, 4, 0, 0, TimeSpan.Zero), autumn.StartUtc);
         Assert.Equal(TimeSpan.FromHours(25), autumn.EndUtc - autumn.StartUtc);
+    }
+
+    /// <summary>Uses IANA history even when Windows reports a different Samoa date-line transition.</summary>
+    [Fact]
+    public void TimeZoneRules_SamoaSkipsTheEntire2011Date()
+    {
+        var samoa = TimeZoneInfo.FindSystemTimeZoneById("Samoa Standard Time");
+        var instant = new DateTimeOffset(2011, 12, 30, 12, 0, 0, TimeSpan.Zero);
+
+        var before = TimeZoneRules.ConvertTime(new DateTimeOffset(2011, 12, 30, 9, 59, 0, TimeSpan.Zero), samoa);
+        var after = TimeZoneRules.ConvertTime(new DateTimeOffset(2011, 12, 30, 10, 0, 0, TimeSpan.Zero), samoa);
+        var midday = TimeZoneRules.ConvertTime(instant, samoa);
+        Assert.Equal(new DateTime(2011, 12, 29, 23, 59, 0), before.DateTime);
+        Assert.Equal(TimeSpan.FromHours(-10), before.Offset);
+        Assert.Equal(new DateTime(2011, 12, 31, 0, 0, 0), after.DateTime);
+        Assert.Equal(TimeSpan.FromHours(14), after.Offset);
+        Assert.Equal(new DateTime(2011, 12, 31, 2, 0, 0), midday.DateTime);
+        Assert.Equal(TimeSpan.FromHours(14), midday.Offset);
+        Assert.Equal(0, TimeZoneRules.CountLocalMappings(new DateTime(2011, 12, 30, 12, 0, 0), samoa));
+        Assert.Equal(new DateTimeOffset(2011, 12, 30, 10, 0, 0, TimeSpan.Zero), TimeZoneRules.StartOfDay(new DateOnly(2011, 12, 30), samoa));
+        Assert.Equal(TimeZoneRules.StartOfDay(new DateOnly(2011, 12, 31), samoa), TimeZoneRules.StartOfDay(new DateOnly(2011, 12, 30), samoa));
     }
 
     /// <summary>Verifies empty selections are explicit while null still resolves to product defaults.</summary>

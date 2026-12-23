@@ -385,7 +385,7 @@ public sealed class TrayIconService : IDisposable
             return;
         }
 
-        if (IsWindowVisible(_windowHandle))
+        if (IsMainWindowPresented())
         {
             EnsureIconRegistered();
             _ = ShowWindow(_windowHandle, ShowWindowHide);
@@ -413,7 +413,7 @@ public sealed class TrayIconService : IDisposable
         try
         {
             IReadOnlyList<WindowViewDefinition> views = [];
-            var toggleText = IsWindowVisible(_windowHandle)
+            var toggleText = IsMainWindowPresented()
                 ? _menuLabels.HideMainWindow
                 : _menuLabels.ShowMainWindow;
             AppendCommand(menu, MenuCommandToggleWindow, toggleText);
@@ -470,6 +470,9 @@ public sealed class TrayIconService : IDisposable
             _ = PostMessage(_windowHandle, NullWindowMessage, IntPtr.Zero, IntPtr.Zero);
         }
     }
+
+    /// <summary>Distinguishes a launcher on the desktop from a hidden or minimized one.</summary>
+    private bool IsMainWindowPresented() => IsWindowVisible(_windowHandle) && !IsIconic(_windowHandle);
 
     // menu identifies the owned native popup being populated.
     // command identifies the action returned by TrackPopupMenuEx.

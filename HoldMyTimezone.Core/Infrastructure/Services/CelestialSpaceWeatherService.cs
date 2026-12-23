@@ -209,7 +209,7 @@ internal static class CelestialSpaceWeatherService
 
             var scale = group.Max(period => period.NoaaScale ?? GeomagneticScaleForKp(period.KpIndex));
             events.Add(new CelestialAgendaEvent(CelestialEventKind.SpaceWeather, start, end,
-                TimeZoneInfo.ConvertTime(start, zone), TimeZoneInfo.ConvertTime(end, zone),
+                TimeZoneRules.ConvertTime(start, zone), TimeZoneRules.ConvertTime(end, zone),
                 IsApproximate: true, SpaceWeatherKind: SpaceWeatherEventKind.GeomagneticStorm,
                 NoaaScale: scale, KpIndex: group.Max(period => period.KpIndex), SpaceWeatherAlertId: "noaa-kp-forecast"));
         }
@@ -218,7 +218,7 @@ internal static class CelestialSpaceWeatherService
         {
             var start = instant;
             events.Add(new CelestialAgendaEvent(CelestialEventKind.SpaceWeather, start, alert.ValidToUtc,
-                TimeZoneInfo.ConvertTime(start, zone), alert.ValidToUtc is { } end ? TimeZoneInfo.ConvertTime(end, zone) : null,
+                TimeZoneRules.ConvertTime(start, zone), alert.ValidToUtc is { } end ? TimeZoneRules.ConvertTime(end, zone) : null,
                 SpaceWeatherKind: alert.Kind, NoaaScale: alert.NoaaScale, KpIndex: alert.KpIndex,
                 SpaceWeatherAlertId: alert.Id));
         }

@@ -19,7 +19,7 @@
 
 <#
 .SYNOPSIS
-Creates an unsigned portable ZIP from a completed self-contained publish.
+Creates a portable ZIP from a completed framework-dependent publish.
 .DESCRIPTION
 Consumes Release-Unpackaged output. Does not build, install, sign, or change trust.
 Application data continues to use the normal Windows user profile.
@@ -29,14 +29,16 @@ param(
     [Parameter(Mandatory)][string]$PublishDirectory,
     [Parameter(Mandatory)][string]$Version,
     [Parameter(Mandatory)][ValidateSet('x64', 'ARM64')][string]$Platform,
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [switch]$Preview
 )
 
 #region Initialization
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-if ($Version -cnotmatch '^[1-9][0-9]{0,4}\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$' -or
+if ($Version -cnotmatch '^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$' -or
+    ($Version.StartsWith('0.') -and -not $Preview) -or
     @($Version.Split('.') | Where-Object { [int]$_ -gt 65534 }).Count -gt 0) {
     throw 'Version must be X.Y.Z with major 1..65534 and minor/patch 0..65534.'
 }
@@ -74,7 +76,7 @@ foreach ($path in @($publishRoot, $outputRoot)) {
     }
 }
 if (-not (Test-Path -LiteralPath $publishRoot -PathType Container)) {
-    throw 'PublishDirectory must be an existing self-contained publish directory.'
+    throw 'PublishDirectory must be an existing framework-dependent publish directory.'
 }
 $publishItems = @(Get-ChildItem -LiteralPath $publishRoot -Recurse -Force)
 if (@($publishItems | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count -gt 0) {
@@ -87,12 +89,17 @@ foreach ($name in $generatedNames) {
         throw "PublishDirectory contains a reserved release filename: $name"
     }
 }
-foreach ($requiredFile in @(
+$sharedWindowsAppRuntime = Test-Path -LiteralPath (Join-Path $publishRoot 'Microsoft.WindowsAppRuntime.Bootstrap.dll') -PathType Leaf
+$requiredFiles = @(
     'HoldMyTimezone.exe', 'HoldMyTimezone.dll', 'HoldMyTimezone.deps.json', 'HoldMyTimezone.runtimeconfig.json', 'BuildInfo.json',
-    'hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll', 'System.Private.CoreLib.dll',
-    'Microsoft.ui.xaml.dll', 'Microsoft.WindowsAppRuntime.dll', 'Microsoft.Windows.ApplicationModel.Resources.dll',
     'HoldMyTimezone.pri'
-)) {
+)
+if ($sharedWindowsAppRuntime) {
+    $requiredFiles += 'Microsoft.WindowsAppRuntime.Bootstrap.dll', 'Microsoft.WindowsAppRuntime.Bootstrap.Net.dll'
+} else {
+    $requiredFiles += 'Microsoft.ui.xaml.dll', 'Microsoft.WindowsAppRuntime.dll', 'Microsoft.Windows.ApplicationModel.Resources.dll'
+}
+foreach ($requiredFile in $requiredFiles) {
     $requiredPath = Join-Path $publishRoot $requiredFile
     if (-not (Test-Path -LiteralPath $requiredPath -PathType Leaf) -or (Get-Item -LiteralPath $requiredPath).Length -eq 0) {
         throw "Missing or empty required portable publish file: $requiredFile"
@@ -115,10 +122,15 @@ if ($buildInfo.semVer -cne $Version -or $buildInfo.packageVersion -cne "$Version
 }
 $runtimeConfig = Get-Content -LiteralPath (Join-Path $publishRoot 'HoldMyTimezone.runtimeconfig.json') -Raw | ConvertFrom-Json -AsHashtable
 $runtimeOptions = $runtimeConfig.runtimeOptions
-if ($null -eq $runtimeOptions -or $runtimeOptions.ContainsKey('framework') -or $runtimeOptions.ContainsKey('frameworks') -or
-    -not $runtimeOptions.ContainsKey('includedFrameworks') -or
-    'Microsoft.NETCore.App' -notin @($runtimeOptions.includedFrameworks | ForEach-Object { $_.name })) {
-    throw 'Portable runtime configuration must describe a self-contained .NET application.'
+if ($null -eq $runtimeOptions -or $runtimeOptions.ContainsKey('includedFrameworks') -or
+    -not $runtimeOptions.ContainsKey('framework') -or $runtimeOptions.framework.name -ne 'Microsoft.NETCore.App' -or
+    $runtimeOptions.framework.version -notmatch '^10[.]0[.][0-9]+$') {
+    throw 'Portable runtime configuration must require the shared .NET 10 runtime.'
+}
+foreach ($file in $publishFiles) {
+    if ($file.Name -in @('hostfxr.dll', 'hostpolicy.dll', 'coreclr.dll', 'System.Private.CoreLib.dll')) {
+        throw "Bundled .NET runtime file: $($file.FullName)"
+    }
 }
 
 #endregion
@@ -162,11 +174,17 @@ function Assert-PortableArchitecture {
 }
 
 #endregion
-foreach ($binary in @('HoldMyTimezone.exe', 'hostfxr.dll', 'coreclr.dll')) {
+foreach ($binary in @('HoldMyTimezone.exe')) {
     Assert-PortableArchitecture -FileName $binary
 }
 
-$archiveName = "HoldMyTimezone-$Version-$Platform-portable-unsigned.zip"
+$signing = 'unsigned'
+if ($IsWindows) {
+    $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $publishRoot 'HoldMyTimezone.exe')
+    if ($signature.Status -eq 'Valid') { $signing = 'signed' }
+    elseif ($env:GITHUB_ACTIONS -ne 'true') { throw 'Local executables must use the shared VibeWare development certificate.' }
+}
+$archiveName = "HoldMyTimezone-$Version-$Platform-portable-$signing.zip"
 $zipPath = Join-Path $outputRoot $archiveName
 $utf8 = [Text.UTF8Encoding]::new($false)
 $hashLines = [Collections.Generic.List[string]]::new()
@@ -178,23 +196,23 @@ $release = [ordered]@{
     platform = $Platform
     runtimeIdentifier = $buildInfo.runtimeIdentifier
     configuration = $buildInfo.configuration
-    signing = 'unsigned'
+    signing = $signing
     entryPoint = 'HoldMyTimezone.exe'
     gitCommit = $buildInfo.gitCommit
     gitDirty = $buildInfo.gitDirty
 }
 $instructions = @"
-HoldMyTimezone $Version - $Platform - PORTABLE UNSIGNED BUILD
+HoldMyTimezone $Version - $Platform - PORTABLE $($signing.ToUpperInvariant()) BUILD
 
 Extract the entire ZIP into a folder and run HoldMyTimezone.exe from that folder.
 Keep all DLLs, resources, and subfolders beside the executable; do not copy only the EXE.
 Use the archive matching your Windows architecture ($Platform).
 Basic startup needs no MSIX installation, administrator access, or certificate import.
 No CLI alias is registered.
-This unsigned prerelease preparation artifact may trigger Windows security prompts.
-Follow your organization's policy for unsigned software; do not disable security checks.
-
-The .NET and Windows App SDK runtimes are included.
+The Microsoft .NET 10 Runtime for $Platform is required separately:
+https://dotnet.microsoft.com/en-us/download/dotnet/10.0/runtime
+Windows App Runtime must also be installed when the shared bootstrapper is present.
+Get it from https://learn.microsoft.com/en-us/windows/apps/windows-app-sdk/downloads.
 
 Portable describes application deployment, not a portable user profile.
 Settings, screenshots, history, and other application data use the normal LocalAppData

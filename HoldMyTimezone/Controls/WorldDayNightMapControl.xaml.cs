@@ -30,7 +30,7 @@ using HoldMyTimezone.Presentation;
 using HoldMyTimezone.Services;
 using Windows.Foundation;
 using Windows.Graphics.Imaging;
-using PackagedAsset = Windows.Storage.StorageFile;
+using Windows.Storage.Streams;
 
 namespace HoldMyTimezone.Controls;
 
@@ -42,9 +42,9 @@ public sealed partial class WorldDayNightMapControl : UserControl
     private const int MapPixelWidth = 1440;
     private const int MapPixelHeight = 720;
     private const double CelestialMarkerSize = 40d;
-    private const string DayMapAssetUri = "ms-appx:///Assets/WorldClocks/Maps/world-map-day.png";
-    private const string NightMapAssetUri = "ms-appx:///Assets/WorldClocks/Maps/world-map-night.png";
     private readonly WriteableBitmap _compositeBitmap = new(MapPixelWidth, MapPixelHeight);
+    private IHoldMyTimezoneApplication? _application;
+    private string _uiLanguage = "system";
     private LocalizationService _strings = new("system");
     private WorldClockMapProjection? _projection;
     private byte[]? _dayTexture;
@@ -66,6 +66,10 @@ public sealed partial class WorldDayNightMapControl : UserControl
     #endregion
 
     #region Implementation
+
+    /// <summary>Connects the map to the application-owned texture source.</summary>
+    internal void Initialize(IHoldMyTimezoneApplication application) =>
+        _application = application ?? throw new ArgumentNullException(nameof(application));
 
     /// <summary>Applies one complete Core projection and refreshes localized map annotations.</summary>
     internal void Apply(WorldClockMapProjection projection, LocalizationService strings)
@@ -102,6 +106,7 @@ public sealed partial class WorldDayNightMapControl : UserControl
     {
         ArgumentNullException.ThrowIfNull(strings);
         _strings = strings;
+        _uiLanguage = strings.RequestedLanguage;
         ApplyLanguage();
         if (_projection is not null)
         {
@@ -174,7 +179,7 @@ public sealed partial class WorldDayNightMapControl : UserControl
         _compositeBitmap.Invalidate();
     }
 
-    /// <summary>Loads the packaged map textures once before rendering illumination.</summary>
+    /// <summary>Loads map textures from the application once before rendering illumination.</summary>
     private async void WorldDayNightMapControl_Loaded(object sender, RoutedEventArgs e)
     {
         if (_textureLoadStarted)
@@ -183,16 +188,41 @@ public sealed partial class WorldDayNightMapControl : UserControl
         }
 
         _textureLoadStarted = true;
-        _dayTexture = await LoadTextureAsync(DayMapAssetUri);
-        _nightTexture = await LoadTextureAsync(NightMapAssetUri);
-        RenderLighting();
+        try
+        {
+            var application = _application ?? throw new InvalidOperationException("The world map is not connected to the application.");
+            var result = await application.GetWorldMapTexturesAsync(CancellationToken.None);
+            var textures = result.Value;
+            if (!result.Succeeded || textures is null)
+            {
+                throw new InvalidOperationException($"The world map images could not be loaded ({result.Code}).");
+            }
+
+            _dayTexture = await LoadTextureAsync(textures.DayPng);
+            _nightTexture = await LoadTextureAsync(textures.NightPng);
+            if (IsLoaded)
+            {
+                RenderLighting();
+            }
+        }
+        catch (Exception exception)
+        {
+            // An async Loaded handler must report failures instead of terminating the dispatcher.
+            ApplicationErrorService.Report(exception, "WorldMapTextures", _uiLanguage);
+        }
     }
 
-    /// <summary>Decodes a packaged map texture into the fixed-size BGRA pixel buffer.</summary>
-    private static async Task<byte[]> LoadTextureAsync(string assetUri)
+    /// <summary>Decodes an in-memory map texture into the fixed-size BGRA pixel buffer.</summary>
+    private static async Task<byte[]> LoadTextureAsync(byte[] pngBytes)
     {
-        var file = await PackagedAsset.GetFileFromApplicationUriAsync(new Uri(assetUri));
-        using var stream = await file.OpenReadAsync();
+        using var stream = new InMemoryRandomAccessStream();
+        using (var writer = new DataWriter(stream))
+        {
+            writer.WriteBytes(pngBytes);
+            await writer.StoreAsync();
+            writer.DetachStream();
+        }
+        stream.Seek(0);
         var decoder = await BitmapDecoder.CreateAsync(stream);
         var transform = new BitmapTransform
         {
@@ -209,7 +239,7 @@ public sealed partial class WorldDayNightMapControl : UserControl
         var pixels = provider.DetachPixelData();
         if (pixels.Length != MapPixelWidth * MapPixelHeight * 4)
         {
-            throw new InvalidDataException($"World-map texture '{assetUri}' decoded to an unexpected size.");
+            throw new InvalidDataException("A world-map texture decoded to an unexpected size.");
         }
 
         return pixels;
